@@ -6,9 +6,9 @@
 | Approved by user | ☑ 2026-11-28 (all OQ defaults) | ☐ |
 | Tasks planned | ☑ B1–B13 confirmed 2026-11-28 | ☐ |
 | Built | ☐ branch `slice/04-outbound-be` | ☐ branch `slice/04-outbound-fe` |
-| Checks green | ☑ `check-backend.sh` 611/611 (2026-11-28; ITs for 04 deferred) | ☐ |
-| Review clean (no open High) | ☑ `review.md`: 0 High; M1/M2 + L3/L4/L6/L7 fixed; L5/L8 open | ☐ `review-frontend.md` |
-| PR | ☑ #21 | ☐ #… |
+| Checks green | ☑ `check-backend.sh` 611/611 (2026-11-28; ITs for 04 deferred) | ☑ typecheck/lint/build/gen:api:check (tests deferred) |
+| Review clean (no open High) | ☑ `review.md`: 0 High; M1/M2 + L3/L4/L6/L7 fixed; L5/L8 open | ☑ `review-frontend.md`: H1 + M2–M4 fixed |
+| PR | ☑ #21 (+ fix #22) | ☑ #24 (+ UI refresh #26) |
 | Design | ☑ `docs/design/04-outbound/backend.md` + `openapi.yaml` — **Approved** rev 1 (branch `design/04-outbound`; design review skipped by the user) | ☑ `docs/design/04-outbound/frontend.md` — **Approved** rev 1 2026-11-28 (branch `design/04-outbound-fe`) |
 | Approved by user | ☑ 2026-11-28 (all OQ defaults) | ☑ 2026-11-28 (OQ 1, 5, 6 as recommended; other defaults) |
 | Tasks planned | ☑ B1–B13 confirmed 2026-11-28 | ☑ F1–F12 confirmed 2026-11-28 |
@@ -16,7 +16,7 @@
 | Checks green | ☐ | ☐ |
 | Review clean (no open High) | ☐ `review.md` | ☐ `review-frontend.md` |
 | PR | ☐ #… | ☐ #… |
-| Merged (by user) | ☐ | ☐ |
+| Merged (by user) | ☑ #21, #22 (2026-11-28) | ☑ #24 (2026-11-28) |
 
 ## Tasks — backend (refs are `backend.md` sections / rules / endpoints)
 

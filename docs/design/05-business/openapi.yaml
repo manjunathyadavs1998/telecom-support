@@ -1,0 +1,572 @@
+openapi: 3.1.0
+info:
+  title: Telecom Customer Support API — 05 Business analytics and audit/export
+  version: 0.5.0
+  description: |
+    Status: **Draft — Proposed** (awaiting approval, with backend.md). Contract-first spec for slice 05 (see backend.md).
+    Auth (session cookie, CSRF header) and the shared components (ProblemDetail, FieldViolation, CorrelationId, XsrfToken,
+    Problem, From, To, Page, Size, Reference) are **copied verbatim** from 01-foundation/03-inbound/04-outbound openapi.yaml;
+    Severity, CaseStatus, PublicCaseStatus, CaseChannel and ClosureType are copied from 04-outbound/openapi.yaml, so this file
+    generates types on its own.
+    Periods and dates are Asia/Kolkata calendar days (backend.md §3). Metric predicates M1–M6 are defined in backend.md §3.
+    `/analytics/**` needs `analytics.read` (scope QUEUE for outbound agents, ORGANISATION otherwise); `/reports/cases**` needs
+    `audit.read`; `/reports/case-exports` needs `reports.export` (+ `reports.export.pii` for `includePii`).
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+security:
+  - session: []
+tags:
+  - name: Analytics
+    description: Case dashboard metrics, trend and distribution (BUS-01, BUS-02; outbound operational view)
+  - name: Reports
+    description: Audit case view, case history and CSV export (BUS-03)
+paths:
+  /api/v1/analytics/case-summary:
+    get:
+      tags: [Analytics]
+      operationId: getCaseMetricsSummary
+      summary: Case metric tiles for a period (created, open, resolved, closed, critical, overdue)
+      description: 'Permission analytics.read. BUS-01.1/01.3/01.4/01.5, R1. Default period LAST_7_DAYS.'
+      parameters:
+        - $ref: '#/components/parameters/Period'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/CategoryCode'
+        - $ref: '#/components/parameters/SeverityFilter'
+        - $ref: '#/components/parameters/CaseTypeFilter'
+      responses:
+        '200':
+          description: Metric tiles
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseMetricsSummary' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/analytics/case-trend:
+    get:
+      tags: [Analytics]
+      operationId: getCaseTrend
+      summary: Daily open-versus-closed trend for a period
+      description: 'Permission analytics.read. BUS-01.2, R2. One zero-filled bucket per Asia/Kolkata day, oldest first.'
+      parameters:
+        - $ref: '#/components/parameters/Period'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/CategoryCode'
+        - $ref: '#/components/parameters/SeverityFilter'
+        - $ref: '#/components/parameters/CaseTypeFilter'
+      responses:
+        '200':
+          description: Daily buckets
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseTrend' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/analytics/case-distribution:
+    get:
+      tags: [Analytics]
+      operationId: getCaseDistribution
+      summary: Cases created in the period by category and severity
+      description: 'Permission analytics.read. BUS-02.1/02.3/02.4, R3. Counts and codes only, no customer data.'
+      parameters:
+        - $ref: '#/components/parameters/Period'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/CategoryCode'
+        - $ref: '#/components/parameters/SeverityFilter'
+        - $ref: '#/components/parameters/CaseTypeFilter'
+      responses:
+        '200':
+          description: Distribution cells
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CaseDistribution' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/analytics/case-categories:
+    get:
+      tags: [Analytics]
+      operationId: listReportCategories
+      summary: Active case categories (both audiences) for the filters
+      description: 'Permission analytics.read. BUS-02.1, R3.'
+      responses:
+        '200':
+          description: Top-level categories with children
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReportCategory' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/cases:
+    get:
+      tags: [Reports]
+      operationId: searchReportCases
+      summary: Audit case list with lifecycle timestamps (drill-down target)
+      description: 'Permission audit.read. BUS-02.2, BUS-03.1/03.2, R5, R6. Default period CUSTOM (last 3 months). customerRef/customerName only for reports.export.pii holders (audited as REPORT_PII_VIEWED).'
+      parameters:
+        - $ref: '#/components/parameters/Period'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/CategoryCode'
+        - $ref: '#/components/parameters/SeverityFilter'
+        - $ref: '#/components/parameters/CaseTypeFilter'
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/Metric'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/ReportSort'
+      responses:
+        '200':
+          description: One page of cases
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCasePage' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/cases/{reference}:
+    get:
+      tags: [Reports]
+      operationId: getReportCaseHistory
+      summary: Case lifecycle timestamps and audit history
+      description: 'Permission audit.read. BUS-03.2, BR-03, R7. No notes; free-text reasons/remarks only for reports.export.pii holders.'
+      parameters:
+        - $ref: '#/components/parameters/Reference'
+      responses:
+        '200':
+          description: Case history
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportCaseHistory' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '500': { $ref: '#/components/responses/Problem' }
+  /api/v1/reports/case-exports:
+    post:
+      tags: [Reports]
+      operationId: exportReportCases
+      summary: Export the filtered case list as CSV (streamed, audited)
+      description: 'Permission reports.export; includePii also needs reports.export.pii. BUS-03.3/03.4, §3.1. At most 50 000 rows; 10 per user per hour; audited as REPORT_EXPORTED before the first byte. Not idempotent by key: every call is a new audited export.'
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CaseExportRequest' }
+      responses:
+        '200':
+          description: CSV file (UTF-8 with BOM, CRLF, header row; Asia/Kolkata timestamps)
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+            Content-Disposition:
+              description: 'attachment; filename="cases_<from>_<to>_<yyyyMMddHHmmss>.csv"'
+              schema: { type: string }
+          content:
+            text/csv:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/ReportProblem' }
+        '429':
+          description: Export rate or concurrency limit hit
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+            Retry-After:
+              description: Seconds until a retry may succeed
+              schema: { type: integer, minimum: 1 }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '500': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+  headers:
+    CorrelationId:
+      description: Request correlation id (echoed if valid, otherwise generated)
+      schema: { type: string, pattern: '^[A-Za-z0-9-]{1,64}$' }
+  parameters:
+    XsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: Current value of the XSRF-TOKEN cookie, read by the SPA before each mutating request (no masking)
+      schema: { type: string }
+    Reference:
+      name: reference
+      in: path
+      required: true
+      description: Case reference (BR-01)
+      schema: { type: string, pattern: '^SR-\d{8}-\d{6}$', examples: [SR-20261128-000042] }
+    From:
+      name: from
+      in: query
+      description: 'Inclusive start date (Asia/Kolkata), only with period CUSTOM. Default is the to date minus 3 months. Range ≤ 366 days.'
+      schema: { type: string, format: date }
+    To:
+      name: to
+      in: query
+      description: 'Inclusive end date (Asia/Kolkata), only with period CUSTOM. Default today; never after today.'
+      schema: { type: string, format: date }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Period:
+      name: period
+      in: query
+      description: 'Preset period in Asia/Kolkata days. Default LAST_7_DAYS on /analytics/**, CUSTOM on /reports/cases. from/to with a preset → 400.'
+      schema: { $ref: '#/components/schemas/ReportPeriodKind' }
+    CategoryCode:
+      name: categoryCode
+      in: query
+      description: Leaf or top-level category code (top level includes its children). Unknown → 400.
+      schema: { type: string, maxLength: 32 }
+    SeverityFilter:
+      name: severity
+      in: query
+      style: form
+      explode: true
+      schema:
+        type: array
+        maxItems: 4
+        items: { $ref: '#/components/schemas/Severity' }
+    CaseTypeFilter:
+      name: caseType
+      in: query
+      schema: { $ref: '#/components/schemas/CaseType' }
+    StatusFilter:
+      name: status
+      in: query
+      style: form
+      explode: true
+      description: Current case status
+      schema:
+        type: array
+        maxItems: 8
+        items: { $ref: '#/components/schemas/CaseStatus' }
+    Metric:
+      name: metric
+      in: query
+      description: 'Drill-down metric (backend.md §3 M1–M6); default CREATED. The total equals the matching tile.'
+      schema: { $ref: '#/components/schemas/CaseMetric' }
+    ReportSort:
+      name: sort
+      in: query
+      description: 'Whitelisted key and direction; default createdAt,desc. Tie-break id.'
+      schema:
+        type: string
+        pattern: '^(createdAt|updatedAt|slaDueAt|resolvedAt|closedAt|severity),(asc|desc)$'
+        default: 'createdAt,desc'
+  responses:
+    Problem:
+      description: Error (RFC 7807), see 00-overview.md §4.
+      headers:
+        X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    ReportProblem:
+      description: Export rule (422 business-rule) with a machine-readable reason
+      headers:
+        X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ReportProblem' }
+  schemas:
+    Severity:
+      type: string
+      enum: [LOW, MEDIUM, HIGH, CRITICAL]
+    CaseStatus:
+      type: string
+      description: Internal case status (BRD §7.1)
+      enum: [CREATED, ASSIGNED, IN_PROGRESS, PENDING_CUSTOMER, PENDING_EXTERNAL, RESOLVED, CLOSED, REOPENED]
+    PublicCaseStatus:
+      type: string
+      enum: [SUBMITTED, IN_PROGRESS, AWAITING_YOUR_REPLY, RESOLVED, CLOSED]
+    CaseChannel:
+      type: string
+      enum: [CUSTOMER_PORTAL, INBOUND_AGENT]
+    ClosureType:
+      type: string
+      description: 'How closure conditions were met (OUT-05.4)'
+      enum: [CUSTOMER_CONFIRMED, WINDOW_ELAPSED]
+    CaseType:
+      type: string
+      enum: [REQUEST, COMPLAINT]
+    ReportPeriodKind:
+      type: string
+      enum: [TODAY, YESTERDAY, LAST_7_DAYS, LAST_30_DAYS, CUSTOM]
+    CaseMetric:
+      type: string
+      enum: [CREATED, RESOLVED, CLOSED, OPEN, CRITICAL, OVERDUE]
+    ReportScope:
+      type: string
+      description: 'ORGANISATION, or QUEUE = the outbound caller''s queue scope (backend.md §3, OQ 1)'
+      enum: [ORGANISATION, QUEUE]
+    ReportFilters:
+      type: object
+      description: Effective filters echoed by the server
+      required: [period, from, to]
+      properties:
+        period: { $ref: '#/components/schemas/ReportPeriodKind' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        categoryCode: { type: [string, 'null'] }
+        severity:
+          type: array
+          items: { $ref: '#/components/schemas/Severity' }
+        caseType:
+          oneOf:
+            - $ref: '#/components/schemas/CaseType'
+            - type: 'null'
+        status:
+          type: array
+          items: { $ref: '#/components/schemas/CaseStatus' }
+        metric:
+          oneOf:
+            - $ref: '#/components/schemas/CaseMetric'
+            - type: 'null'
+    Completeness:
+      type: object
+      required: [partial, reasons]
+      properties:
+        partial: { type: boolean }
+        reasons:
+          type: array
+          items: { type: string, enum: [CURRENT_DAY_IN_PROGRESS, BEFORE_FIRST_CASE] }
+        dataAvailableFrom:
+          type: [string, 'null']
+          format: date
+          description: First Asia/Kolkata day with a case in scope
+    ReportMeta:
+      type: object
+      required: [filters, asOf, generatedAt, timeZone, scope, completeness, empty]
+      properties:
+        filters: { $ref: '#/components/schemas/ReportFilters' }
+        asOf: { type: string, format: date-time, description: 'min(period end, now); snapshot instant of M4–M6' }
+        generatedAt: { type: string, format: date-time, description: 'Data freshness (live query time, BUS-01.4)' }
+        timeZone: { type: string, const: Asia/Kolkata }
+        scope: { $ref: '#/components/schemas/ReportScope' }
+        completeness: { $ref: '#/components/schemas/Completeness' }
+        empty: { type: boolean, description: 'No case matched (BUS-02.4)' }
+    CaseMetricsSummary:
+      type: object
+      required: [meta, created, open, resolved, closed, critical, overdue]
+      properties:
+        meta: { $ref: '#/components/schemas/ReportMeta' }
+        created: { type: integer, format: int64 }
+        open: { type: integer, format: int64 }
+        resolved: { type: integer, format: int64 }
+        closed: { type: integer, format: int64 }
+        critical: { type: integer, format: int64 }
+        overdue: { type: integer, format: int64 }
+    TrendBucket:
+      type: object
+      required: [date, created, resolved, closed, openAtEnd, partial]
+      properties:
+        date: { type: string, format: date }
+        created: { type: integer, format: int64 }
+        resolved: { type: integer, format: int64 }
+        closed: { type: integer, format: int64 }
+        openAtEnd: { type: integer, format: int64, description: 'Backlog (M4) at min(end of day, now)' }
+        partial: { type: boolean, description: 'The day is still in progress' }
+    CaseTrend:
+      type: object
+      required: [meta, buckets]
+      properties:
+        meta: { $ref: '#/components/schemas/ReportMeta' }
+        buckets:
+          type: array
+          maxItems: 367
+          items: { $ref: '#/components/schemas/TrendBucket' }
+    DistributionCell:
+      type: object
+      required: [categoryCode, categoryName, topCategoryCode, topCategoryName, severity, created, openNow]
+      properties:
+        categoryCode: { type: string }
+        categoryName: { type: string }
+        topCategoryCode: { type: string }
+        topCategoryName: { type: string }
+        severity: { $ref: '#/components/schemas/Severity' }
+        created: { type: integer, format: int64 }
+        openNow: { type: integer, format: int64 }
+    CaseDistribution:
+      type: object
+      required: [meta, totalCreated, cells]
+      properties:
+        meta: { $ref: '#/components/schemas/ReportMeta' }
+        totalCreated: { type: integer, format: int64 }
+        cells:
+          type: array
+          items: { $ref: '#/components/schemas/DistributionCell' }
+    ReportCategory:
+      type: object
+      required: [code, name, children]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        children:
+          type: array
+          items:
+            type: object
+            required: [code, name]
+            properties:
+              code: { type: string }
+              name: { type: string }
+    ReportCaseRow:
+      type: object
+      required: [reference, caseType, channel, topCategoryName, categoryName, severity, status, publicStatus, createdAt,
+                 responseDueAt, slaDueAt, reopenCount, updatedAt, overdue, contactMsisdnMasked]
+      properties:
+        reference: { type: string }
+        caseType: { $ref: '#/components/schemas/CaseType' }
+        channel: { $ref: '#/components/schemas/CaseChannel' }
+        topCategoryName: { type: string }
+        categoryName: { type: string }
+        severity: { $ref: '#/components/schemas/Severity' }
+        status: { $ref: '#/components/schemas/CaseStatus' }
+        publicStatus: { $ref: '#/components/schemas/PublicCaseStatus' }
+        teamName: { type: [string, 'null'] }
+        assigneeName: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        firstAssignedAt: { type: [string, 'null'], format: date-time }
+        responseDueAt: { type: string, format: date-time }
+        slaDueAt: { type: string, format: date-time }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+        closureType:
+          oneOf:
+            - $ref: '#/components/schemas/ClosureType'
+            - type: 'null'
+        reopenCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+        overdue: { type: boolean }
+        contactMsisdnMasked: { type: string, examples: ['******0001'] }
+        customerRef: { type: [string, 'null'], description: 'Only for reports.export.pii holders' }
+        customerName: { type: [string, 'null'], description: 'Only for reports.export.pii holders' }
+    ReportCasePage:
+      type: object
+      required: [items, page, size, totalItems, totalPages, filters, generatedAt]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ReportCaseRow' }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        filters: { $ref: '#/components/schemas/ReportFilters' }
+        generatedAt: { type: string, format: date-time }
+    CaseHistoryEntry:
+      type: object
+      required: [at, source, kind]
+      properties:
+        at: { type: string, format: date-time }
+        source: { type: string, enum: [ACTIVITY, AUDIT] }
+        kind: { type: string, description: 'Activity type (CREATED, STATUS_CHANGED, ASSIGNED) or audit action (e.g. CASE_STATUS_CHANGED)' }
+        outcome: { type: [string, 'null'], enum: [SUCCESS, FAILURE, DENIED, null] }
+        actorName: { type: [string, 'null'], description: 'Display name; null for system jobs' }
+        fromValue: { type: [string, 'null'], description: 'Old status, or old assignee display name' }
+        toValue: { type: [string, 'null'], description: 'New status, or new assignee display name' }
+        details:
+          type: object
+          description: 'Whitelisted audit keys only (mode, closureType, source); reason/remarks only for reports.export.pii holders'
+          additionalProperties: { type: [string, 'null'] }
+    ReportCaseHistory:
+      type: object
+      required: [caseRow, entries]
+      properties:
+        caseRow: { $ref: '#/components/schemas/ReportCaseRow' }
+        entries:
+          type: array
+          maxItems: 400
+          items: { $ref: '#/components/schemas/CaseHistoryEntry' }
+    CaseExportRequest:
+      type: object
+      properties:
+        period: { $ref: '#/components/schemas/ReportPeriodKind' }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        categoryCode: { type: string, maxLength: 32 }
+        severity:
+          type: array
+          maxItems: 4
+          items: { $ref: '#/components/schemas/Severity' }
+        caseType: { $ref: '#/components/schemas/CaseType' }
+        status:
+          type: array
+          maxItems: 8
+          items: { $ref: '#/components/schemas/CaseStatus' }
+        metric: { $ref: '#/components/schemas/CaseMetric' }
+        includePii:
+          type: boolean
+          default: false
+          description: 'Adds customerRef, customerName, accountRef, contactMsisdn; needs reports.export.pii (else 403)'
+    FieldViolation:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ProblemDetail:
+      type: object
+      required: [type, title, status, correlationId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlationId: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldViolation' }
+    ReportProblem:
+      allOf:
+        - $ref: '#/components/schemas/ProblemDetail'
+        - type: object
+          properties:
+            reason:
+              type: string
+              enum: [export_too_large]
+            rowCount: { type: integer, format: int64 }
+            maxRows: { type: integer }
