@@ -147,6 +147,7 @@ Checks that apply to **every** slice are listed once; slices refer to them as CM
 | Idempotency / reference | Replay, mismatch, expiry, purge job; unique references | IdempotencyServiceIT, ReferenceGeneratorIT | 200-thread uniqueness soak | P1 |
 | Architecture | No JPA, module edges, repositories private | ArchitectureTest | Cycle rule is a known defect (codebase fails it) | P2 |
 | SPA | History fallback, `/api` 404 not rewritten | SpaForwardIT | none | P2 |
+| Login username (01 FE-E1) | `9800000001` / `98000-00001` / `98000 00001` → `+919800000001`; `IN001`, `T-OUT`, `+919800000001`, `12345` unchanged; 401 copy unchanged | untested (`loginSchema.test`, extend `LoginForm.test`) | none | P1 |
 | FE shell | Nav by permission, guard, session expiry, logout, 403 toast, responsive | 10 RTL files, 4 specs | Login a11y; Playwright keyboard path | P1 |
 
 ### 3.2 Slice 02 Customer portal (BE built; FE not built)
