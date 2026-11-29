@@ -2,14 +2,14 @@
 
 | Gate | Backend | Frontend |
 |---|---|---|
-| Design | ☑ `docs/design/05-business/backend.md` + `openapi.yaml` — **Approved** rev 2 2026-11-29 (erratum E1 #34; design PR #33; `check-docs.sh` green 2026-11-29) | ☐ `docs/design/05-business/frontend.md` — to design (may run in parallel with the BE build, own worktree) |
-| Approved by user | ☑ 2026-11-29 (OQ 1, 2, 6, 8 as recommended; other defaults) | ☐ |
-| Tasks planned | ☑ B1–B9 confirmed 2026-11-29 | ☐ |
+| Design | ☑ `docs/design/05-business/backend.md` + `openapi.yaml` — **Approved** rev 2 2026-11-29 (erratum E1 #34; design PR #33; `check-docs.sh` green 2026-11-29) | ☑ `docs/design/05-business/frontend.md` — **Approved** rev 1 2026-11-29 (branch `design/05-business-fe`; `check-docs.sh` green) |
+| Approved by user | ☑ 2026-11-29 (OQ 1, 2, 6, 8 as recommended; other defaults) | ☑ 2026-11-29 (two trend charts; queue drill only when period ends today; PII-only export confirm; other defaults) |
+| Tasks planned | ☑ B1–B9 confirmed 2026-11-29 | ☑ F1–F9 confirmed 2026-11-29 |
 | Built | ☑ branch `slice/05-business-be` (B1–B9, 2026-11-29) | ☐ branch `slice/05-business-fe` |
 | Checks green | ☑ `check-backend.sh -o` PASS 2026-11-29 after review fixes: 611 tests, 0 failed | ☐ |
 | Review clean (no open High) | ☑ `review.md` 2026-11-29: 1 High, 2 Medium, 9 Low → 9 fixed, 3 accepted (#5, #8, #10) | ☐ `review-frontend.md` |
-| PR | ☐ #… | ☐ #… |
-| Merged (by user) | ☐ | ☐ |
+| PR | ☑ #35 | ☐ #… |
+| Merged (by user) | ☑ 2026-11-29 (`5681847`) | ☐ |
 
 ## Tasks — backend (refs are `backend.md` sections / rules / endpoints)
 
@@ -32,17 +32,26 @@ case of every endpoint) are listed in `docs/testing/test-plan.md` §3.5 by B9. N
 | B8 | A7 CSV export (stream, limits, audit) | `analytics/{CaseExportService,CsvWriter,ExportGate,ReportController}.java`, `servicecase/CaseReportRepository.java` (`count`, `exportPage`) | §3.1, §7, A7 | BUS-03.3, BUS-03.4, XC-06, NFR-PRIV | as BUS001 the export opens in a spreadsheet (BOM, header, IST times), its row count equals A5 `totalItems`, no customer columns; `includePii: true` → 403 + `ACCESS_DENIED`; as AUD001 with `includePii` the 4 PII columns appear; the seeded customer named `=1+1` exports as `'=1+1`; `app.reports.export.max-rows: 5` → 422 `export_too_large` + `REPORT_EXPORT_FAILED`; 11th export within the hour → 429 + `Retry-After`; every export has one `REPORT_EXPORTED` row with filters, rowCount, columns, fileType CSV | ☑ 2026-11-29: BUS001 CSV: BOM, header, IST `+05:30` times, 61 rows = A5 total, no customer columns; `includePii` 403 + `ACCESS_DENIED`; AUD001 4 PII columns, `=1+1` → `'=1+1`; `max-rows: 5` → 422 `export_too_large` (rowCount 61, maxRows 5) + `REPORT_EXPORT_FAILED` too_large; 11th/hour 429 `Retry-After` + rate_limited; bad metric 400 |
 | B9 | Authz sweep, 00-overview rev 5 note, traceability, deferred tests | `docs/requirements/traceability.md`, `docs/testing/test-plan.md` (§3.5 rows for §9), `docs/design/00-overview.md` (§1 rev 5 line: analytics edges, only if approved with this design) | §4, §9 | BR-10, XC-02, all | A1–A7 probed: anonymous 401; customer, IN001 → 403 on all; OUT001 → 200 A1–A4, 403 A5–A7; BUS001 → 200 all (A7 without PII); A7 without CSRF → 403; `check-backend.sh` green; slice 05 rows `Built` | ☑ 2026-11-29: sweep A1–A7: anonymous 401 (A7 403: CSRF filter runs first, as every mutation); customer, IN001 403 all; OUT001 200 A1–A4, 403 A5–A7; BUS001 200 all; A7 without CSRF 403; 00-overview rev 5, test-plan §3.5, traceability rows Built |
 
-## Tasks — frontend
+## Tasks — frontend (refs are `frontend.md` sections)
 
-To design: `docs/design/05-business/frontend.md` (dashboard tiles + trend + distribution with accessible table alternatives, period
-picker, freshness/zone line, zero/partial states, drill-down to the audit list or the 04 queue, audit list + case history, export
-dialog with the PII opt-in and confirm step). Starts from the approved `backend.md` + `openapi.yaml`.
+Paths under `frontend/src/` unless noted. **Tests are deferred** (user decision 2026-11-27): each task is done when
+`bash scripts/check-frontend.sh typecheck lint build` (Linux container) is green and its named browser check passes on the dev JAR
+(seed users BUS001, AUD001, OUT003, SUP001, IN001). The §7 tests are listed in `docs/testing/test-plan.md` §3.5 by F9. Starts only
+after the user approves `frontend.md`; branch `slice/05-business-fe` from fresh `main`.
 
 | # | Task | Files (≤ ~5) | Design ref | BRD IDs | Done when | ☐/☑ |
 |---|---|---|---|---|---|---|
-| F1 | (after the frontend design is approved) | | | | | ☐ |
+| F1 | Generated 05 types + Recharts dependency | `scripts/gen-api.mjs` (+ `05-business`), `types/api/05-business.ts` (generated), `types/api/index.ts` (`paths05` + aliases), `package.json` + `package-lock.json` (`recharts`, exact version, installed in the container) | §4 Types, Dependency | BUS-01..03, NFR-MAINT | `npm run gen:api:check` clean; typecheck, lint, build green; `recharts` in the lockfile; no hand-written DTO | ☐ |
+| F2 | Report params, period picker, filter bar, texts | `features/analytics/shared/{useReportParams.ts,reportFilterSchema.ts,PeriodPicker.tsx,ReportFilterBar.tsx}`, `lib/reportText.ts` | §3.1 Period/Filters, §4, §6 | BUS-01.3, BUS-03.1, XC-04, XC-05 | typecheck/lint/build green; schema reviewed against backend §3 (presets without dates, CUSTOM from ≤ to, ≤ 366 d, `to` ≤ today IST) | ☐ |
+| F3 | Dashboard page: A1/A4 queries, tiles, meta line, completeness, empty | `features/analytics/dashboard/{queries.ts,AnalyticsPage.tsx,MetricTiles.tsx,ReportMetaLine.tsx}`, `app/pageRegistry.ts` (`analytics`) | §3.1, §5 | BUS-01.1/01.3/01.4/01.5, BUS-02.4, §8 | BUS001 `/analytics?period=LAST_30_DAYS` tiles equal `curl` A1, meta "Updated … IST · Times in Asia/Kolkata (IST) · Scope: Organisation"; OUT003 shows "Your queue"; reload keeps the period; `period=CUSTOM&from=2025-01-01&to=2025-01-31` → empty tiles + `BEFORE_FIRST_CASE` notice; `?period=TODAY&from=2026-01-01` → invalid-link notice; IN001 → `ForbiddenPage`, no API call | ☐ |
+| F4 | Charts with table alternatives + chart tokens | `styles/globals.css` (`--chart-*`), `features/analytics/dashboard/{ChartPanel.tsx,TrendCharts.tsx,DistributionChart.tsx}` | §3.1 Trend/Distribution/Accessible alternative, §4 tokens | BUS-01.2, BUS-02.1/02.3/02.4, NFR-A11Y, XC-08 | palette passes the dataviz validator (light, on `--surface`; output in the PR); LAST_7_DAYS shows 7 days with today hollow/dashed and "(in progress)"; Table tab reachable by keyboard and its totals equal A1 `created`; inactive-category row "(inactive)"; A3 500 (devtools block) keeps tiles + panel error; 375 / 768 / 1280 px readable | ☐ |
+| F5 | Drill-down | `features/analytics/dashboard/drillDown.ts`, `MetricTiles.tsx`, `TrendCharts.tsx`, `DistributionChart.tsx` | §3.2 | BUS-02.2, §8, backend R5 / OQ 13 | BUS001: Overdue tile → `/audit` with `metric=OVERDUE` whose total equals the tile; a distribution cell total equals the cell; OUT003: Created tile → `/outbound` with the echoed `from`/`to`, Resolved tile is not a link, with `caseType` set no queue links + hint; SUP001 Open tile → queue (open statuses, 366-day window) | ☐ |
+| F6 | Audit case list | `features/audit/list/{queries.ts,AuditPage.tsx,AuditFilters.tsx,AuditTable.tsx}`, `app/pageRegistry.ts` (`audit`) | §3.3, §5 | BUS-03.1/03.2, BR-05/06, NFR-PRIV | BUS001 `/audit` default caption "… (default)", masked contact, no Customer column; AUD001 Customer column + PII notice and exactly one `REPORT_PII_VIEWED` per page load (no focus refetch); sort + page + filters survive Back; bad `sort` in URL → notice; OUT001 → `ForbiddenPage` | ☐ |
+| F7 | Case history route | `features/audit/history/{CaseHistoryPage.tsx,HistoryList.tsx}`, `permissions/navConfig.ts` (`audit-case` child + params), `app/pageRegistry.ts` | §2, §3.4 | BUS-03.2, BR-03, BR-04 | BUS001 SR-…-900507 shows CREATED / ASSIGNED / STATUS_CHANGED + audit entries with names, no reason/remarks; AUD001 sees reason/remarks labelled "May contain personal data"; unknown SR → "was not found"; `/audit/cases/PAY-1` → NotFound with no API call; back link restores the list URL | ☐ |
+| F8 | Export dialog and download | `features/audit/export/{ExportDialog.tsx,useExportCases.ts}`, `lib/download.ts`, `features/audit/list/AuditPage.tsx` | §3.5 | BUS-03.3/03.4, XC-06, NFR-SEC, §14 #11 | BUS001 downloads `cases_<from>_<to>_<ts>.csv` (server name), no PII checkbox, request has `X-XSRF-TOKEN` and no `Idempotency-Key`; AUD001 PII → confirm step → file with 4 extra columns; dev `app.reports.export.max-rows: 5` → "61 rows; the limit is 5"; 11th export → countdown, button disabled, survives dialog close; double click → one POST | ☐ |
+| F9 | Accessibility/responsive pass, docs | `docs/testing/test-plan.md` (§3.5 FE rows = `frontend.md` §7), `docs/requirements/traceability.md` (05 FE Built), this file | §3 intro, §7 | XC-03, XC-08, NFR-A11Y | keyboard-only walk of both pages, dialog focus trap/return, live-region announcements, cards below `md`; checks green; traceability + test-plan updated | ☐ |
 
 ## Handoff (rewrite after every task, ≤ 5 lines)
-- Done: backend B1–B9 built on `slice/05-business-be` 2026-11-29 (design rev 2 with erratum E1 #34); manual checks in the task rows; `check-backend.sh` 611/0.
-- Next: backend PR (user merges); then the frontend design `frontend.md`.
-- Blockers / open questions: none; tests deferred (user, 2026-11-27; test-plan §3.5). Dev DB note: V12 was re-applied after E1 (dropped + history row removed, dev only).
+- Done: backend merged (#35, 2026-11-29). Frontend design `frontend.md` drafted 2026-11-29 on `design/05-business-fe` (**Draft — Proposed**), tasks F1–F9 above.
+- Next: user reviews/approves `frontend.md` (OQ 1–3 need a decision); then build F1–F9 on `slice/05-business-fe`.
+- Blockers / open questions: frontend OQ 1 (trend form), 2 (queue drill window), 3 (export confirmation); tests deferred (user, 2026-11-27).
