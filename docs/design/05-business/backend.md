@@ -1,6 +1,6 @@
 # 05 Business analytics and audit/export — backend design
 
-- Status: **Approved** (revision 1) · Date: 2026-11-29 · approved by user 2026-11-29: OQ 1 own queue scope for agents, OQ 2 flow + backlog metrics, OQ 6/8 export defaults; other OQ defaults kept (design review skipped)
+- Status: **Approved** (revision 2) · Date: 2026-11-29 · approved by user 2026-11-29: OQ 1 own queue scope for agents, OQ 2 flow + backlog metrics, OQ 6/8 export defaults; other OQ defaults kept (design review skipped) · §11 erratum 05-E1 (backlog index) approved by user 2026-11-29
 - BRD: BUS-01..BUS-03, BR-03, BR-05, BR-06, BR-10, XC-02, XC-04, XC-05, XC-06, NFR-PERF, NFR-PRIV, NFR-SEC, NFR-OBS, NFR-MAINT, §7.1, §8 (Analytics / export row incl. the outbound "Operational view"), §12 (data minimisation), §14 #11, §15 phase 5
 - Conventions: [`../00-overview.md`](../00-overview.md) rev 4 (§1 module row "Analytics & reports" is filled in here; edges in §1 below need a rev 5 note on approval) · Contract: [`openapi.yaml`](openapi.yaml) (shared components copied verbatim from 01/03/04, as 03/04 did) · Precedents: [`../04-outbound/backend.md`](../04-outbound/backend.md) (scope S, R1 counts, PR #17 time reads), [`../../slices/04-outbound/review.md`](../../slices/04-outbound/review.md) (#1 lock order, #2 REPEATABLE READ snapshot)
 
@@ -26,7 +26,7 @@ No new table: metrics are live read-only queries on `cases` (incl. V11 `resolved
 
 | Migration / script | Content |
 |---|---|
-| `V12__analytics.sql` | `CREATE INDEX ix_cases_closed ON cases (closed_at)` (closed flow, M3); `CREATE INDEX ix_cases_report ON cases (created_at, resolved_at, severity, category_id, sla_due_at)` (covering index for the backlog M4–M6 and distribution D1, no row lookups). No permission change: `analytics.read`, `audit.read`, `reports.export`, `reports.export.pii` exist (V2, `identity/Permissions`) |
+| `V12__analytics.sql` | `CREATE INDEX ix_cases_closed ON cases (closed_at)` (closed flow, M3); `CREATE INDEX ix_cases_report ON cases (created_at, resolved_at, severity, category_id, sla_due_at)` (created flow M1 and distribution D1: range on `created_at` in W); `CREATE INDEX ix_cases_backlog ON cases (resolved_at, created_at, severity, sla_due_at)` (backlog M4–M6 and the R2 baseline: range `resolved_at IS NULL OR resolved_at >= :A` reads only cases open at A; §11 E1). No permission change: `analytics.read`, `audit.read`, `reports.export`, `reports.export.pii` exist (V2, `identity/Permissions`) |
 | `db/seed/R__05_business.sql` (dev) | ~60 cases spread over the last 45 IST days on 3+ top-level categories and all severities: created only, resolved, resolved+closed, reopened once, open overdue, open CRITICAL, one created at 23:50 IST and one at 00:10 IST (bucket edges); STATUS_CHANGED/ASSIGNED activity rows; one customer named `=1+1` (CSV injection check); inserted only when missing (append-only tables) and consistent with the V11 CHECKs |
 | test-data `R__test_users_05_business.sql` | same shapes on its own customer (`CUST-T-0011`), fixed relative dates, for the deferred §9 ITs |
 
@@ -54,7 +54,7 @@ for past as-of times. Current values are exact; a replay from `case_activity` is
 
 | # | Rule | Enforced where | BRD |
 |---|---|---|---|
-| R1 | **Summary** A1: M1–M6 for W, one `SUM(CASE …)` statement over `ix_cases_report` + M2/M3 counts; response echoes `period`, effective `from`/`to`, `asOf` = A, `generatedAt` = now, `timeZone` = `Asia/Kolkata`, `scope`, `completeness` (R4) | `AnalyticsService`, `CaseReporting.summary` | BUS-01.1/01.3/01.4/01.5 |
+| R1 | **Summary** A1: M1–M6 for W: M1 count over `ix_cases_report`, one `SUM(CASE …)` backlog statement for M4–M6 with `(resolved_at IS NULL OR resolved_at >= :A) AND created_at < :A` over `ix_cases_backlog` (§11 E1), + M2/M3 counts; response echoes `period`, effective `from`/`to`, `asOf` = A, `generatedAt` = now, `timeZone` = `Asia/Kolkata`, `scope`, `completeness` (R4) | `AnalyticsService`, `CaseReporting.summary` | BUS-01.1/01.3/01.4/01.5 |
 | R2 | **Trend** A2: one bucket per IST day of W (zero-filled in Java, oldest first): `created_d`, `resolved_d`, `closed_d` = M1–M3 with `GROUP BY DATE(DATE_ADD(<col>, INTERVAL :offsetMinutes MINUTE))`, and `openAtEnd_d` = M4 at `min(end of day d, now)` computed as `B + Σ_{d' ≤ d}(created_d' − resolvedAll_d')`, where B = M4 at S and `resolvedAll_d` counts every `resolved_at` in day d (exact identity, since `resolved_at ≥ created_at`). 4 grouped statements + 1 baseline. `offsetMinutes` = zone offset at S; if the zone has a transition inside W → 500 config error (Asia/Kolkata has none) | `AnalyticsService`, `CaseReporting.trend` | BUS-01.2, XC-05 |
 | R3 | **Distribution** A3: M1 grouped by leaf category × severity, plus how many of those are `open` now (status not RESOLVED/CLOSED); rows carry leaf + top-level code/name; every active category is listed with zeros (A4 order). Only counts and codes, never a case reference, name or number (BUS-02.3) | `AnalyticsService`, `CaseReporting.distribution` | BUS-02.1/02.3 |
 | R4 | **Zero / partial data** (BUS-02.4): totals 0 → `empty: true`. `completeness.partial = true` with reasons `CURRENT_DAY_IN_PROGRESS` (W contains today; the today bucket has `partial: true`) and/or `BEFORE_FIRST_CASE` (S earlier than `MIN(created_at)` in scope, returned as `dataAvailableFrom`) | `AnalyticsService` | BUS-02.4, BUS-01.4 |
@@ -123,8 +123,9 @@ Common errors 401, 403, 500; query/body validation 400 (with `errors[]`). Mutati
 | `CaseReporting.search(query, page)`, `.exportPage(query, afterId, 1000, includePii)`, `.count(query)`, `.history(reference, includeFreeText)`, `.categories()` | analytics | rows carry names; PII contexts via the existing `AccountLookup.caseContexts` (servicecase → customer edge) only when asked |
 | `AuditService.forEntity` (audit) | analytics, servicecase later | whitelisting of `details` keys is done by the caller (R7) |
 
-**Performance (NFR-PERF):** budget P95 ≤ 500 ms for A1–A6 at 1 M cases (test-plan §3.5). Every statement is bounded by W or by
-`ix_cases_report` (covering for M4–M6 and D1), M2 uses `ix_cases_status_resolved`, M3 `ix_cases_closed`; A1 ≤ 3 statements, A2 ≤ 5,
+**Performance (NFR-PERF):** budget P95 ≤ 500 ms for A1–A6 at 1 M cases (test-plan §3.5). Every statement is bounded by W or by the
+backlog at A: M1 and D1 use `ix_cases_report`, M4–M6 and the R2 baseline `ix_cases_backlog`, M2 `ix_cases_status_resolved`, M3
+`ix_cases_closed`; A1 ≤ 4 statements, A2 ≤ 5,
 A3 1 + categories, A5 2 + 2 batch lookups per page. `EXPLAIN` of each statement is attached in the build task (no full scan of `cases`).
 
 ## 7. Audit actions (00-overview §6)
@@ -188,3 +189,9 @@ tests are recorded in `docs/testing/test-plan.md` §3.5 by the last build task a
 | 14 | Business "optional supervisor" assign (§8, 01 OQ 6) | Not granted in 05 |
 | 15 | Payment / plan aggregates (§8 "Aggregate only") | Not in 05 (BUS-01..03 name only case metrics) |
 | 16 | Category filter on inactive categories | A4 lists active ones; historical cases of inactive categories still count under their code in A3/A5 |
+
+## 11. Errata
+
+| # | Date | Change | Why |
+|---|---|---|---|
+| 05-E1 | 2026-11-29 | V12 adds `ix_cases_backlog (resolved_at, created_at, severity, sla_due_at)`; A1 splits M1 (range on `created_at` in W) from one M4–M6 backlog statement on `resolved_at IS NULL OR resolved_at >= :A`; A1 ≤ 4 statements (§2, R1, §6 Performance) | Found in B3 `EXPLAIN`: M4–M6 count cases of any creation date, so a bound of `created_at < :E` on `ix_cases_report` reads every case (full range at 1 M cases, NFR-PERF). The backlog predicate on an index leading with `resolved_at` reads only the open cases. V12 is not merged yet, so it is amended in place (dev DBs: `flyway repair` of the V12 checksum) |
