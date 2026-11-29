@@ -1,4 +1,7 @@
+import { ShieldAlert } from 'lucide-react'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
+import { EmptyState } from '@/components/states/EmptyState'
 import { LandingLink } from './LandingLink'
 
 /**
@@ -7,10 +10,10 @@ import { LandingLink } from './LandingLink'
  */
 export function ForbiddenPage() {
   return (
-    <PageContainer title="Access denied" description="You don't have access to this page.">
-      <div>
-        <LandingLink />
-      </div>
+    <PageContainer title="Access denied">
+      <Panel>
+        <EmptyState icon={<ShieldAlert className="size-8" />} title="Access denied" description="You don't have access to this page." action={<LandingLink />} />
+      </Panel>
     </PageContainer>
   )
 }
