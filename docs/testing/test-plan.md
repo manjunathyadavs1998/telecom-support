@@ -222,7 +222,13 @@ Checks that apply to **every** slice are listed once; slices refer to them as CM
 | Audit view (`CaseReportIT`) | A5 `metric` drill-down totals equal tiles; sort whitelist 400; masked MSISDN; customer fields + `REPORT_PII_VIEWED` only with `reports.export.pii`; A6 activity + audit entries, no NOTE text, `reason` / `remarks` only with PII, unknown reference 404 | I | P0 |
 | Export (`CaseExportIT`, `CsvWriterTest`) | BOM, CRLF, header, IST times; rows = A5 `totalItems`; PII columns only with `includePii`; CSV injection prefixes (`=`, `+`, `-`, `@`, TAB, CR) and quoting; `max-rows` → 422 `export_too_large` + `REPORT_EXPORT_FAILED` `too_large`; 11th per hour / 3rd concurrent → 429 `Retry-After` + `rate_limited`; `REPORT_EXPORTED` before the first byte; stream error → `stream_error`; keyset pages consistent with the count snapshot | U, I | P0 |
 | Performance | A1–A6 P95 ≤ 500 ms at 1 M cases; `EXPLAIN` uses `ix_cases_report` (M1, D1), `ix_cases_backlog` (M4–M6, baseline; erratum E1), `ix_cases_status_resolved` (M2), `ix_cases_closed` (M3) — no full scan at volume | P, D | P1 |
-| FE | Charts with accessible table alternative, empty state, contrast, 3 viewports | F, A | P2 |
+| FE routes (`reportRoutes.test.tsx`) | CUSTOMER / IN001 → `ForbiddenPage` on `/analytics`, `/audit*`; OUT001 / SUP001 on `/audit*`; bad reference → NotFound; no API call | F | P0 |
+| FE params (`reportParams.test.ts`) | URL ⇄ params; preset + dates, from > to, > 366 d, future `to`, unknown sort/metric → dropped + notice; chips; Clear all | U | P1 |
+| FE drill-down (`drillDown.test.ts`) | §3.2 per role; count 0, Resolved/Closed (queue), backlog only when the period ends today, caseType set, inactive category → `/audit` (business) / none (queue) | U | P0 |
+| FE dashboard (`analyticsPage.test.tsx`) | tiles = A1; meta line (generatedAt, IST, scope); empty + both completeness notices; A3 error keeps tiles; tables carry the chart data; partial day "(in progress)" | F | P1 |
+| FE audit (`auditList.test.tsx`, `caseHistory.test.tsx`) | filters/sort/paging in URL; masked contact; Customer column + notice only for `.pii`; no focus refetch; history texts, outcome badges, free-text label, 404 | F | P0 |
+| FE export (`exportDialog.test.tsx`, `download.test.ts`) | PII option per permission, confirm step, no `Idempotency-Key`, filename parsing (`filename*`, path chars, `.csv`), 422 / 429 countdown / 403 / aborted copy, one POST per click | U, F | P0 |
+| FE e2e (`business.spec.ts`) | BUS001 Overdue tile → `/audit` total equal; AUD001 PII export with 4 extra columns; OUT003 Created tile → queue; keyboard walk, chart Table tab, 375 / 768 / 1280 px | E, A | P1 |
 
 ### 3.6 Slice 06 Production readiness (no design yet)
 
