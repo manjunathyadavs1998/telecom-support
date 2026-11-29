@@ -131,3 +131,24 @@ Design: `04-outbound/backend.md` (+ `openapi.yaml`), status **Approved** (2026-1
 | NFR-PRIV | Mask PII where not needed | R2 (POST search), R3, R4 (MSISDN last 4; full only for assignee) | `servicecase/OutboundCaseQueryService.mask`, O2 POST body | manual API checks on the dev JAR (status.md B5–B13); ITs deferred (`docs/testing/test-plan.md` §3.4) | Built (BE; tests deferred) |
 | NFR-REL | Idempotent create (note) and retry-safe writes | R10 `CASE_NOTE_ADD`, §5 (O6 no-op, O7/O8 version) | `servicecase/OutboundCaseController.addNote` (`CASE_NOTE_ADD`) | manual API checks on the dev JAR (status.md B5–B13); ITs deferred (`docs/testing/test-plan.md` §3.4) | Built (BE; tests deferred) |
 | §14 #3 / #7 / #12 | Outbound visibility; reopen window; notification channels | §3 scope S, R9, R12 (in-app indicator; email deferred) | `servicecase/{OutboundScope,CaseLifecycle,BookmarkService}` | manual API checks on the dev JAR (status.md B5–B13); ITs deferred (`docs/testing/test-plan.md` §3.4) | Built (BE; tests deferred) |
+
+## Slice 05 — Business analytics and audit/export
+
+Design: `05-business/backend.md` (+ `openapi.yaml`), status **Approved** (2026-11-29, branch `design/05-business`); backend to be built on `slice/05-business-be` (B1–B9).
+
+| BRD ID | Requirement (short) | Design | Code | Tests | Status |
+|---|---|---|---|---|---|
+| BUS-01 | Daily dashboard: created/open/resolved/closed/critical/overdue, open-vs-closed trend, presets + custom range, freshness + zone, lifecycle-consistent definitions | §3 period, M1–M6, R1, R2, R4, A1, A2 (OQ 2, 3, 4, 12) | | | Designed |
+| BUS-02 | Category × severity distribution, authorized drill-down, no unnecessary PII, zero/partial states | R3, R4, R5, A3, A4, A5 `metric` (OQ 13, 16) | | | Designed |
+| BUS-03 | Audit view with date/category/status filters, lifecycle timestamps + audit history per permission, role-based export fields, export logging | R6, R7, R8, §3.1, §7, A5–A7 (OQ 5–11) | | | Designed |
+| §8 | Analytics/export: outbound operational view, business permission-based | §4, scope QUEUE/ORGANISATION (OQ 1, 14, 15) | | | Designed |
+| §14 #11 | Aggregate by default; PII columns need `reports.export.pii` | R6, R7, §3.1 Columns (OQ 8, 9) | | | Designed |
+| BR-03 | Status/assignment history shown with actor, time, old/new | R7 (activity + `audit_events` per case) | | | Designed |
+| BR-05/06 | 3-month default for lists, bounded windows, server paging | §3 period (≤ 366 days, A5/A7 default 3 months), R6 paging | | | Designed |
+| BR-10 / XC-02 | Server-side authorization | §4, every A1–A7 `@PreAuthorize` | | | Designed |
+| XC-04/05 | Paged lists keep filters; validated dates, documented zone | R6 (echoed filters), §3 period (Asia/Kolkata days, IST bucketing) | | | Designed |
+| XC-06 | Export is a high-risk action and is audited | §3.1 Audit, §7 `REPORT_EXPORTED`, `REPORT_EXPORT_FAILED` | | | Designed |
+| NFR-PERF | Server-side, bounded, indexed aggregates; P95 ≤ 500 ms | §2 V12 indexes, §6 performance budget, §3.1 streaming + row cap | | | Designed |
+| NFR-PRIV | Minimise and mask PII; log sensitive access | R3, R6 (masked MSISDN), R7 (free text gated), R8 `REPORT_PII_VIEWED`, §3.1 columns | | | Designed |
+| NFR-SEC | CSV injection, CSRF on export, rate limits | §3.1 Injection, Rate / concurrency | | | Designed |
+| NFR-MAINT | Module boundaries | §1 new `analytics` module, edges `analytics → servicecase`, `analytics → identity` | | | Designed |
