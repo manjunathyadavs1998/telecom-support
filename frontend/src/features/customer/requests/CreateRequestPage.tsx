@@ -46,6 +46,7 @@ import {
   type CreateRequestInput,
 } from './createRequestSchema'
 import { CASE_CREATE_PATH, useCaseCategoriesQuery, useCreateCase } from './queries'
+import { Panel } from '@/components/layout/Panel'
 
 export const STILL_SUBMITTING_MESSAGE = 'Your request is still being submitted. Please wait a moment and try again.'
 export const SEVERITY_NOTE = 'Priority is set automatically from the category'
@@ -370,23 +371,22 @@ function CreateRequestForm({ profile, categories, numbers, idempotency, onCreate
 
 /** The in-page confirmation (CUS-06.5): its heading is a `status` live region and receives focus. */
 function Confirmation({ created, onCreateAnother }: { created: CaseCreated; onCreateAnother: () => void }) {
-  const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     headingRef.current?.focus()
   }, [])
   return (
-    <section aria-labelledby={headingId} className="flex max-w-2xl flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2
-        id={headingId}
-        ref={headingRef}
-        tabIndex={-1}
-        className="flex items-center gap-2 rounded-sm text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <CircleCheck aria-hidden="true" className="size-5 text-success" />
-        {/* The heading's text is a polite live region (role status), so it is announced as well as focused (CUS-06.5). */}
-        <output>Request {created.reference} submitted</output>
-      </h2>
+    <Panel
+      className="max-w-2xl"
+      headingRef={headingRef}
+      title={
+        <span className="flex items-center gap-2">
+          <CircleCheck aria-hidden="true" className="size-5 text-success" />
+          {/* The heading's text is a polite live region (role status), so it is announced as well as focused (CUS-06.5). */}
+          <output>Request {created.reference} submitted</output>
+        </span>
+      }
+    >
       <dl className="grid gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-0.5">
           <dt className="text-sm text-muted-foreground">Status</dt>
@@ -409,7 +409,7 @@ function Confirmation({ created, onCreateAnother }: { created: CaseCreated; onCr
           Create another
         </Button>
       </div>
-    </section>
+    </Panel>
   )
 }
 

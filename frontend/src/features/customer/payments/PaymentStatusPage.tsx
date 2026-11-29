@@ -17,6 +17,7 @@ import { PaymentNotFound } from './PaymentNotFound'
 import { PAY_BILL_PATH, PAYMENT_HISTORY_PATH, paymentMethodLabel, paymentReceiptPath } from './paymentFormat'
 import { TERMINAL_PAYMENT_STATUSES, usePaymentStatusQuery, usePollWindow } from './paymentPolling'
 import { INVOICES_QUERY_KEY, PAYMENT_INITIATE_PATH, PAYMENTS_QUERY_KEY } from './queries'
+import { Panel } from '@/components/layout/Panel'
 
 // frontend.md §3 Payment status copy.
 export const CONFIRMING_MESSAGE = 'Confirming your payment with the provider…'
@@ -166,7 +167,7 @@ function PaymentResult({ payment, windowOpen, refetchFailed, onCheckAgain }: Res
   }
 
   return (
-    <section aria-label={`Payment ${payment.reference}`} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
+    <Panel ariaLabel={`Payment ${payment.reference}`} className="md:p-4">
       {/* <output>: a polite live region (implicit `status` role); phrasing content only. */}
       <output aria-live="polite" className="flex flex-col gap-2">
         {pending ? (
@@ -182,7 +183,7 @@ function PaymentResult({ payment, windowOpen, refetchFailed, onCheckAgain }: Res
       {result ? <div className="flex flex-col gap-2">{result}</div> : null}
       <Details payment={payment} />
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
-    </section>
+    </Panel>
   )
 }
 

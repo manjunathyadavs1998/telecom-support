@@ -12,6 +12,7 @@ import type { Receipt } from '@/types/api'
 import { PaymentNotFound } from './PaymentNotFound'
 import { PAYMENT_HISTORY_PATH, paymentMethodLabel, paymentStatusPath } from './paymentFormat'
 import { useReceiptQuery } from './queries'
+import { Panel } from '@/components/layout/Panel'
 
 export const RECEIPT_UNAVAILABLE_MESSAGE = 'A receipt is available only for successful payments.'
 
@@ -27,11 +28,11 @@ function ReceiptDocument({ receipt }: { receipt: Receipt }) {
     ['Paid at (IST)', formatDateTime(receipt.paidAt)],
   ]
   return (
-    <section
-      aria-label={`Receipt for ${receipt.paymentReference}`}
-      className="flex max-w-xl flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-6 print:max-w-none print:border-0 print:p-0"
+    <Panel
+      ariaLabel={`Receipt for ${receipt.paymentReference}`}
+      title="Payment receipt"
+      className="max-w-xl md:p-6 print:max-w-none print:border-0 print:p-0 print:shadow-none"
     >
-      <h2 className="text-lg font-semibold">Payment receipt</h2>
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         {rows.map(([term, value, mono]) => (
           <div key={term} className="contents">
@@ -40,7 +41,7 @@ function ReceiptDocument({ receipt }: { receipt: Receipt }) {
           </div>
         ))}
       </dl>
-    </section>
+    </Panel>
   )
 }
 
