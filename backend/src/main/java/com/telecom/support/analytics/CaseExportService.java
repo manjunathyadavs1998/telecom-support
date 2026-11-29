@@ -87,6 +87,7 @@ class CaseExportService {
             long count = reporting.count(r.query());
             int max = properties.export().maxRows();
             if (count > max) {
+                permit.refund();
                 failed(actor, r, includePii, "too_large", count);
                 throw new ExportTooLargeException(count, max);
             }
@@ -128,9 +129,17 @@ class CaseExportService {
                 afterId = page.get(page.size() - 1).id();
             }
             log.info("Case export finished: {} of {} rows", written, count);
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException e) {
+            // the client went away mid-download: nothing more can be sent; audited, logged without a stack trace
+            log.info("Case export aborted by the client after {} of {} rows", written, count);
+            failed(actor, r, includePii, "stream_error", written);
+        } catch (RuntimeException e) {
             log.warn("Case export stream failed after {} of {} rows: {}", written, count, e.getClass().getSimpleName());
             failed(actor, r, includePii, "stream_error", written);
+            if (response.isCommitted()) {
+                // no problem document can follow CSV bytes: abort the connection so the client sees a failed download
+                throw new ExportAbortedException(e);
+            }
             throw e;
         }
     }

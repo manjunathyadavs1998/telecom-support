@@ -6,8 +6,8 @@
 | Approved by user | ☑ 2026-11-29 (OQ 1, 2, 6, 8 as recommended; other defaults) | ☐ |
 | Tasks planned | ☑ B1–B9 confirmed 2026-11-29 | ☐ |
 | Built | ☑ branch `slice/05-business-be` (B1–B9, 2026-11-29) | ☐ branch `slice/05-business-fe` |
-| Checks green | ☑ `check-backend.sh -o` 611 tests, 0 failed (2026-11-29; repackage step needs the dev JAR stopped) | ☐ |
-| Review clean (no open High) | ☐ `review.md` | ☐ `review-frontend.md` |
+| Checks green | ☑ `check-backend.sh -o` PASS 2026-11-29 after review fixes: 611 tests, 0 failed | ☐ |
+| Review clean (no open High) | ☑ `review.md` 2026-11-29: 1 High, 2 Medium, 9 Low → 9 fixed, 3 accepted (#5, #8, #10) | ☐ `review-frontend.md` |
 | PR | ☐ #… | ☐ #… |
 | Merged (by user) | ☐ | ☐ |
 
@@ -44,5 +44,5 @@ dialog with the PII opt-in and confirm step). Starts from the approved `backend.
 
 ## Handoff (rewrite after every task, ≤ 5 lines)
 - Done: backend B1–B9 built on `slice/05-business-be` 2026-11-29 (design rev 2 with erratum E1 #34); manual checks in the task rows; `check-backend.sh` 611/0.
-- Next: reviewer pass → `review.md` → backend PR (user merges); then the frontend design `frontend.md`.
+- Next: backend PR (user merges); then the frontend design `frontend.md`.
 - Blockers / open questions: none; tests deferred (user, 2026-11-27; test-plan §3.5). Dev DB note: V12 was re-applied after E1 (dropped + history row removed, dev only).

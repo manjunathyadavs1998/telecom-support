@@ -48,17 +48,23 @@ public class AuditRepository {
     public record StoredEvent(Instant occurredAt, Long actorUserId, String actorUsername, String action, String outcome,
                               String detailsJson) {}
 
-    /** Events of one entity, oldest first, at most {@code limit}. */
-    public List<StoredEvent> findByEntity(String entityType, String entityId, int limit) {
-        return jdbc.query("""
+    /**
+     * The newest {@code limit} events of one entity, returned oldest first; actions starting with {@code excludedPrefix} (e.g.
+     * the {@code REPORT_} reads of that entity) are left out so they never displace its own history (05 review #3).
+     */
+    public List<StoredEvent> findByEntity(String entityType, String entityId, int limit, String excludedPrefix) {
+        List<StoredEvent> newest = new java.util.ArrayList<>(jdbc.query("""
                 SELECT occurred_at, actor_user_id, actor_username, action, outcome, CAST(details AS CHAR) AS details
                 FROM audit_events
-                WHERE entity_type = :entityType AND entity_id = :entityId
-                ORDER BY occurred_at, id
+                WHERE entity_type = :entityType AND entity_id = :entityId AND (:excluded = '' OR action NOT LIKE :excluded)
+                ORDER BY occurred_at DESC, id DESC
                 LIMIT :limit
-                """, Map.of("entityType", entityType, "entityId", entityId, "limit", limit), (rs, i) -> new StoredEvent(
-                rs.getObject("occurred_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
-                rs.getObject("actor_user_id", Long.class), rs.getString("actor_username"), rs.getString("action"),
-                rs.getString("outcome"), rs.getString("details")));
+                """, Map.of("entityType", entityType, "entityId", entityId, "limit", limit,
+                        "excluded", excludedPrefix == null || excludedPrefix.isEmpty() ? "" : excludedPrefix.replace("_", "\\_") + "%"),
+                (rs, i) -> new StoredEvent(rs.getObject("occurred_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                        rs.getObject("actor_user_id", Long.class), rs.getString("actor_username"), rs.getString("action"),
+                        rs.getString("outcome"), rs.getString("details"))));
+        java.util.Collections.reverse(newest);
+        return newest;
     }
 }

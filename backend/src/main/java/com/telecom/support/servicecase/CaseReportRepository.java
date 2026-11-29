@@ -178,6 +178,20 @@ class CaseReportRepository {
                 """, Map.of());
     }
 
+    /** Code / name and top level of any categories (incl. inactive ones still on cases; 05 OQ 16). */
+    List<Map<String, Object>> categoriesByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList("""
+                SELECT c.id, c.code, c.name, COALESCE(p.code, c.code) AS top_code, COALESCE(p.name, c.name) AS top_name
+                FROM categories c
+                LEFT JOIN categories p ON p.id = c.parent_id
+                WHERE c.id IN (:ids)
+                ORDER BY COALESCE(p.sort_order, c.sort_order), c.parent_id IS NOT NULL, c.sort_order, c.code
+                """, Map.of("ids", ids));
+    }
+
     /** R5/R6: the A5 count (metric, or M1 when none). */
     long countRows(CaseReportQuery q, ReportScope scope) {
         Map<String, Object> p = new HashMap<>();

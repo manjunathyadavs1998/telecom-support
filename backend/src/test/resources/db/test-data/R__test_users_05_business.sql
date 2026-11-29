@@ -1,6 +1,6 @@
 -- TESTS ONLY. Slice 05 test data (design 05-business backend §2, §9); loaded by AbstractMySqlIT after the versioned migrations. Business analytics data (design 05-business backend §2), dates
 -- relative to NOW(). 12 cases (references 900501..900512) over the last ~30 IST days on four top-level categories and every
--- severity, cycling through: created only (pool), in progress, resolved, resolved + closed, reopened once, pending customer.
+-- severity, cycling through: created only (unassigned pool), in progress, resolved, resolved + closed, reopened once, pending customer.
 -- Plus 900513 at 23:50 IST and 900514 at 00:10 IST the next day (trend bucket edges). All on a dedicated customer whose name is
 -- `=1+1` (CSV injection check, §3.1). Repeatable and idempotent: rows are inserted only when missing (append-only activity),
 -- and every RESOLVED/CLOSED row carries resolved_at (+ closed_at, closure_type) as the V11 CHECKs require.
@@ -29,7 +29,7 @@ FROM accounts a JOIN plans p ON p.code = 'POST_399'
 WHERE a.account_ref = 'ACC-T-0011'
   AND NOT EXISTS (SELECT 1 FROM subscriptions x WHERE x.account_id = a.id AND x.msisdn = '+919900000021');
 
--- ---------------------------------------------------------------- 60 cycled cases + 2 bucket-edge cases
+-- ---------------------------------------------------------------- 12 cycled cases + 2 bucket-edge cases
 INSERT INTO cases (reference, account_id, subscription_id, category_id, case_type, channel, subject, description,
                    severity, status, preferred_contact, contact_msisdn, created_by_user_id, assigned_team_id,
                    assigned_user_id, response_due_at, sla_due_at, created_at, updated_at, resolved_at,
@@ -42,7 +42,7 @@ k AS (
            ELT(1 + MOD(i, 4), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') AS severity,
            CASE WHEN i > 12 THEN 'CREATED'
                 ELSE ELT(1 + MOD(i, 6), 'CREATED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REOPENED', 'PENDING_CUSTOMER') END AS status,
-           CASE WHEN i > 12 THEN NULL ELSE ELT(1 + MOD(i, 3), 'T-OUT', 'T-OUT-2', 'T-OUT-S') END AS owner,
+           CASE WHEN i > 12 OR MOD(i, 6) = 0 THEN NULL ELSE ELT(1 + MOD(i, 3), 'T-OUT', 'T-OUT-2', 'T-OUT-S') END AS owner,
            CAST(CASE i
                -- 23:50 IST and 00:10 IST the next day, two days ago (bucket edges, R2)
                WHEN 13 THEN TIMESTAMP(DATE(CONVERT_TZ(@now, '+00:00', @ist)) - INTERVAL 2 DAY, '23:50:00') - INTERVAL 330 MINUTE
@@ -58,7 +58,7 @@ SELECT CONCAT('SR-', DATE_FORMAT(CONVERT_TZ(k.created_at, '+00:00', @ist), '%Y%m
        k.created_at + INTERVAL ELT(1 + MOD(k.i, 4), 480, 240, 60, 30) MINUTE,
        k.created_at + INTERVAL ELT(1 + MOD(k.i, 4), 4320, 2880, 1440, 240) MINUTE,
        k.created_at,
-       LEAST(@now, k.created_at + INTERVAL 2 DAY),
+       CASE WHEN k.status = 'CLOSED' THEN k.created_at + INTERVAL 4 DAY ELSE LEAST(@now, k.created_at + INTERVAL 2 DAY) END,
        -- resolved_at: RESOLVED one day after creation, CLOSED resolved 4 days before closing (closure below)
        CASE WHEN k.status = 'RESOLVED' THEN LEAST(@now - INTERVAL 1 HOUR, k.created_at + INTERVAL 1 DAY)
             WHEN k.status = 'CLOSED' THEN k.created_at + INTERVAL 1 DAY END,

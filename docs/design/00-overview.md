@@ -15,7 +15,7 @@ One Spring Boot application with feature packages under `com.telecom.support`. A
 *Rev 4 (approved with 03, 2026-11-26):* adds `servicecase → identity`, `reactivation → customer`, `reactivation → notification`,
 `reactivation → identity` (identity's public `UserDirectory` only; `identity` imports no feature module); `notification` uses only `common`.
 *Rev 5 (approved with 05, 2026-11-29):* adds `analytics → servicecase` (public `CaseReporting` only) and `analytics → identity`
-(`CurrentUser`, `Permissions`, `UserDirectory`); nothing depends on `analytics`.
+(`CurrentUser`, `Permissions`); nothing depends on `analytics`.
 
 | Module | Package | Owns (tables) | BRD | Slice |
 |---|---|---|---|---|

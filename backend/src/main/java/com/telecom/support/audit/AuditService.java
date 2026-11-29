@@ -81,10 +81,13 @@ public class AuditService {
     public record EntityEvent(Instant occurredAt, Long actorUserId, String actorUsername, String action, String outcome,
                               Map<String, Object> details) {}
 
-    /** Events of one entity, oldest first, at most {@code limit} (05 backend R7, §6.1). */
+    /**
+     * The newest {@code limit} events of one entity, oldest first, without actions starting with {@code excludedPrefix}
+     * (null = none) (05 backend R7, §6.1).
+     */
     @Transactional(readOnly = true)
-    public List<EntityEvent> forEntity(String entityType, String entityId, int limit) {
-        return repository.findByEntity(entityType, entityId, limit).stream()
+    public List<EntityEvent> forEntity(String entityType, String entityId, int limit, String excludedPrefix) {
+        return repository.findByEntity(entityType, entityId, limit, excludedPrefix).stream()
                 .map(e -> new EntityEvent(e.occurredAt(), e.actorUserId(), e.actorUsername(), e.action(), e.outcome(),
                         parse(e.detailsJson())))
                 .toList();

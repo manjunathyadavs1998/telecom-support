@@ -1,6 +1,6 @@
 -- DEV ONLY (loaded by the `dev` profile via classpath:db/seed). Business analytics data (design 05-business backend §2), dates
 -- relative to NOW(). 60 cases (references 900501..900560) over the last ~45 IST days on four top-level categories and every
--- severity, cycling through: created only (pool), in progress, resolved, resolved + closed, reopened once, pending customer.
+-- severity, cycling through: created only (unassigned pool), in progress, resolved, resolved + closed, reopened once, pending customer.
 -- Plus 900561 at 23:50 IST and 900562 at 00:10 IST the next day (trend bucket edges). All on a dedicated customer whose name is
 -- `=1+1` (CSV injection check, §3.1). Repeatable and idempotent: rows are inserted only when missing (append-only activity),
 -- and every RESOLVED/CLOSED row carries resolved_at (+ closed_at, closure_type) as the V11 CHECKs require.
@@ -42,7 +42,7 @@ k AS (
            ELT(1 + MOD(i, 4), 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL') AS severity,
            CASE WHEN i > 60 THEN 'CREATED'
                 ELSE ELT(1 + MOD(i, 6), 'CREATED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED', 'REOPENED', 'PENDING_CUSTOMER') END AS status,
-           CASE WHEN i > 60 THEN NULL ELSE ELT(1 + MOD(i, 3), 'OUT001', 'OUT002', 'OUT003') END AS owner,
+           CASE WHEN i > 60 OR MOD(i, 6) = 0 THEN NULL ELSE ELT(1 + MOD(i, 3), 'OUT001', 'OUT002', 'OUT003') END AS owner,
            CAST(CASE i
                -- 23:50 IST and 00:10 IST the next day, two days ago (bucket edges, R2)
                WHEN 61 THEN TIMESTAMP(DATE(CONVERT_TZ(@now, '+00:00', @ist)) - INTERVAL 2 DAY, '23:50:00') - INTERVAL 330 MINUTE
@@ -58,7 +58,7 @@ SELECT CONCAT('SR-', DATE_FORMAT(CONVERT_TZ(k.created_at, '+00:00', @ist), '%Y%m
        k.created_at + INTERVAL ELT(1 + MOD(k.i, 4), 480, 240, 60, 30) MINUTE,
        k.created_at + INTERVAL ELT(1 + MOD(k.i, 4), 4320, 2880, 1440, 240) MINUTE,
        k.created_at,
-       LEAST(@now, k.created_at + INTERVAL 2 DAY),
+       CASE WHEN k.status = 'CLOSED' THEN k.created_at + INTERVAL 4 DAY ELSE LEAST(@now, k.created_at + INTERVAL 2 DAY) END,
        -- resolved_at: RESOLVED one day after creation, CLOSED resolved 4 days before closing (closure below)
        CASE WHEN k.status = 'RESOLVED' THEN LEAST(@now - INTERVAL 1 HOUR, k.created_at + INTERVAL 1 DAY)
             WHEN k.status = 'CLOSED' THEN k.created_at + INTERVAL 1 DAY END,

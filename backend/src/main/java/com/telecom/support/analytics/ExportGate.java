@@ -34,10 +34,13 @@ class ExportGate {
         this.clock = clock;
     }
 
-    /** A running export; {@link #close()} frees its slot. */
+    /** A running export; {@link #close()} frees its slot, {@link #refund()} also gives back its hourly start. */
     interface Permit extends AutoCloseable {
         @Override
         void close();
+
+        /** The export was refused (422 too large): it does not count against the hourly limit (05 review). */
+        void refund();
     }
 
     Permit acquire(long userId) {
@@ -56,6 +59,23 @@ class ExportGate {
             }
             mine.addLast(now);
         }
-        return running::release;
+        return new Permit() {
+            private boolean closed;
+
+            @Override
+            public synchronized void close() {
+                if (!closed) {
+                    closed = true;
+                    running.release();
+                }
+            }
+
+            @Override
+            public void refund() {
+                synchronized (mine) {
+                    mine.removeLastOccurrence(now);
+                }
+            }
+        };
     }
 }

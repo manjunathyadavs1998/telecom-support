@@ -11,7 +11,6 @@ import com.telecom.support.audit.AuditService.EntityEvent;
 import com.telecom.support.common.error.ApiExceptions.BadRequestException;
 import com.telecom.support.identity.CurrentUser;
 import com.telecom.support.identity.Permissions;
-import com.telecom.support.identity.UserDirectory;
 import com.telecom.support.servicecase.CaseReporting;
 import com.telecom.support.servicecase.CaseReporting.CaseActivityEntry;
 import com.telecom.support.servicecase.CaseReporting.CaseReportRow;
@@ -39,6 +38,8 @@ class CaseReportService {
     static final String DEFAULT_PERIOD = "CUSTOM";
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int HISTORY_AUDIT_LIMIT = 200;
+    static final int MAX_HISTORY_ENTRIES = 400;
+    static final java.util.regex.Pattern REFERENCE = java.util.regex.Pattern.compile("SR-\\d{8}-\\d{6}");
     static final String AUDIT_PII_VIEWED = "REPORT_PII_VIEWED";
 
     /** R7 audit {@code details} keys shown to every {@code audit.read} holder; user ids become names. */
@@ -51,15 +52,12 @@ class CaseReportService {
     private final ReportPeriod periods;
     private final ReportFilterValidator filters;
     private final AuditService audit;
-    private final UserDirectory users;
 
-    CaseReportService(CaseReporting reporting, ReportPeriod periods, ReportFilterValidator filters, AuditService audit,
-                      UserDirectory users) {
+    CaseReportService(CaseReporting reporting, ReportPeriod periods, ReportFilterValidator filters, AuditService audit) {
         this.reporting = reporting;
         this.periods = periods;
         this.filters = filters;
         this.audit = audit;
-        this.users = users;
     }
 
     /** The A5 / A7 filter parameters. */
@@ -99,6 +97,9 @@ class CaseReportService {
     /** A6 (R7): the row plus activity (no notes) and the case's audit events, oldest first. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public ReportCaseHistory history(String reference, CurrentUser actor) {
+        if (reference == null || !REFERENCE.matcher(reference).matches()) {
+            throw new BadRequestException("Malformed case reference", "Enter a case reference like SR-20261129-000123.");
+        }
         boolean pii = actor.has(Permissions.REPORTS_EXPORT_PII);
         CaseReportRow row = reporting.row(reference, pii, periods.clock().instant());
         List<CaseHistoryEntry> entries = new ArrayList<>();
@@ -106,8 +107,8 @@ class CaseReportService {
             entries.add(new CaseHistoryEntry(a.at(), "ACTIVITY", a.type(), null, a.actorName(), a.fromValue(), a.toValue(),
                     Map.of()));
         }
-        List<EntityEvent> events = audit.forEntity("CASE", row.reference(), HISTORY_AUDIT_LIMIT);
-        Map<Long, String> names = users.displayNames(userIds(events));
+        List<EntityEvent> events = audit.forEntity("CASE", row.reference(), HISTORY_AUDIT_LIMIT, "REPORT_");
+        Map<Long, String> names = reporting.userNames(userIds(events));
         for (EntityEvent e : events) {
             Map<String, String> details = new LinkedHashMap<>();
             e.details().forEach((key, value) -> {
@@ -125,6 +126,10 @@ class CaseReportService {
                     details.get("from"), details.get("to"), details));
         }
         entries.sort(Comparator.comparing(CaseHistoryEntry::at));
+        if (entries.size() > MAX_HISTORY_ENTRIES) {
+            // contract maxItems: keep the newest entries
+            entries = new ArrayList<>(entries.subList(entries.size() - MAX_HISTORY_ENTRIES, entries.size()));
+        }
         if (pii) {
             Map<String, Object> details = new LinkedHashMap<>();
             details.put("endpoint", "A6");

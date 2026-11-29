@@ -80,11 +80,18 @@ public class ReportController {
     /** A7 (§3.1): streams {@code text/csv}; errors before the first byte are problem documents. */
     @PostMapping(value = "/case-exports", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize(REPORTS_EXPORT)
-    public void export(@Valid @RequestBody(required = false) CaseExportRequest body, HttpServletResponse response)
-            throws IOException {
-        CaseExportRequest b = body != null ? body : new CaseExportRequest(null, null, null, null, null, null, null, null, false);
+    public void export(@Valid @RequestBody CaseExportRequest b, HttpServletResponse response) throws IOException {
         exports.export(new Params(b.period(), b.from(), b.to(), b.categoryCode(), b.severity(), b.caseType(), b.status(),
                 b.metric()), Boolean.TRUE.equals(b.includePii()), CurrentUser.require(), response);
+    }
+
+    /**
+     * A failure after CSV bytes were sent: rethrown (no body can follow), so the container aborts the connection and the client
+     * sees an incomplete download, never a truncated 200 file (05 review #2).
+     */
+    @ExceptionHandler(ExportAbortedException.class)
+    void aborted(ExportAbortedException ex) {
+        throw ex;
     }
 
     /** 422 {@code ReportProblem}: {@code export_too_large} with the counted rows and the limit. */

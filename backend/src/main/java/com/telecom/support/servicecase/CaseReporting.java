@@ -112,11 +112,17 @@ public class CaseReporting {
         return reports.firstCreatedAt(q, scope);
     }
 
-    /** R3: every active leaf category (of the category filter, if any) × severity, zeros included, A4 order. */
+    /**
+     * R3: every active leaf category (of the category filter, if any) × severity, zeros included, A4 order; then the inactive
+     * categories that still have cases in W (OQ 16).
+     */
     public List<CategorySeverityCount> distribution(CaseReportQuery q, ReportScope scope, List<String> severities) {
         Map<String, long[]> counts = new LinkedHashMap<>();
+        java.util.Set<Long> counted = new java.util.LinkedHashSet<>();
         for (Map<String, Object> r : reports.distribution(q, scope)) {
-            counts.put(((Number) r.get("category_id")).longValue() + "|" + r.get("severity"),
+            long categoryId = ((Number) r.get("category_id")).longValue();
+            counted.add(categoryId);
+            counts.put(categoryId + "|" + r.get("severity"),
                     new long[] {((Number) r.get("created")).longValue(), ((Number) r.get("open_now")).longValue()});
         }
         // A4 order: each top level, then its children; a top level without children is its own leaf
@@ -139,11 +145,22 @@ public class CaseReporting {
                 if (q.categoryIds() != null && !q.categoryIds().contains(id)) {
                     continue;
                 }
+                counted.remove(id);
                 for (String severity : severities) {
                     long[] n = counts.getOrDefault(id + "|" + severity, new long[] {0, 0});
                     cells.add(new CategorySeverityCount((String) c.get("code"), (String) c.get("name"),
                             (String) top.get("code"), (String) top.get("name"), severity, n[0], n[1]));
                 }
+            }
+        }
+        // Cases of inactive categories (or under an inactive top level) still count under their code (OQ 16), so the
+        // cell total always equals the M1 tile
+        for (Map<String, Object> c : reports.categoriesByIds(counted)) {
+            long id = ((Number) c.get("id")).longValue();
+            for (String severity : severities) {
+                long[] n = counts.getOrDefault(id + "|" + severity, new long[] {0, 0});
+                cells.add(new CategorySeverityCount((String) c.get("code"), (String) c.get("name"),
+                        (String) c.get("top_code"), (String) c.get("top_name"), severity, n[0], n[1]));
             }
         }
         return cells;
@@ -197,6 +214,11 @@ public class CaseReporting {
                 .filter(e -> !"NOTE".equals(e.type()))
                 .map(e -> new CaseActivityEntry(e.at(), e.type(), e.actorName(), e.oldValue(), e.newValue()))
                 .toList();
+    }
+
+    /** Display names of users (e.g. audit actors in R7), so {@code analytics} needs no {@code UserDirectory}. */
+    public Map<Long, String> userNames(java.util.Collection<Long> userIds) {
+        return users.displayNames(userIds);
     }
 
     private List<CaseReportRow> enrich(List<Row> rows, boolean includePii, Instant now) {
