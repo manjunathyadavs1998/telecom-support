@@ -1,8 +1,9 @@
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useId, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { statusLabel } from '@/components/data/statusLabel'
+import { Panel } from '@/components/layout/Panel'
 import { APP_TITLE } from '@/components/layout/PageContainer'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -18,18 +19,6 @@ import { useAgentCaseQuery } from './queries'
 import { RelatedCases } from './RelatedCases'
 
 const CONTACT_LABEL = { PHONE: 'Phone', SMS: 'SMS', EMAIL: 'Email' } as const
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -82,7 +71,7 @@ export function CaseDetailPage() {
       <div>
         <BackToCases customerId={customerId} />
       </div>
-      <Section title={`Request ${item.reference}`}>
+      <Panel title={`Request ${item.reference}`}>
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge kind="caseInternal" value={item.status} />
           <span className="text-sm text-muted-foreground">Customer sees: {statusLabel({ kind: 'case', value: item.publicStatus })}</span>
@@ -108,13 +97,13 @@ export function CaseDetailPage() {
           <h3 className="text-sm text-muted-foreground">Description</h3>
           <p className="whitespace-pre-wrap break-words">{item.description}</p>
         </div>
-      </Section>
-      <Section title="Activity">
+      </Panel>
+      <Panel title="Activity">
         <ActivityTimeline activity={item.activity} />
-      </Section>
-      <Section title="Possible duplicates">
+      </Panel>
+      <Panel title="Possible duplicates">
         <RelatedCases customerId={customerId} cases={item.possibleDuplicates} />
-      </Section>
+      </Panel>
     </div>
   )
 }

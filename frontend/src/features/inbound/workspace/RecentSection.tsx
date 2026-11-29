@@ -1,7 +1,7 @@
 import { Inbox, Receipt } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { LoadingState } from '@/components/states/LoadingState'
 import { SectionErrorState } from '@/components/states/SectionErrorState'
@@ -13,29 +13,14 @@ const RECENT_SIZE = 5
 const RECENT_QUERY = { page: 0, size: RECENT_SIZE }
 const linkClass = 'font-medium text-primary underline-offset-4 hover:underline'
 
-function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="text-lg font-semibold text-foreground">
-          {title}
-        </h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 /** Overview Open bills (03-inbound/frontend.md §3.4, I7 `status=OPEN`). */
 export function OpenBillsSection() {
   const { customerId, verified } = useVerifiedCustomer()
   const query = useAgentInvoicesQuery(customerId, 'OPEN', verified)
   return (
-    <Card
+    <Panel
       title="Open bills"
-      action={
+      actions={
         <Link to={`/inbound/customers/${customerId}/billing`} className={linkClass}>
           View billing
         </Link>
@@ -60,7 +45,7 @@ export function OpenBillsSection() {
           ))}
         </ul>
       )}
-    </Card>
+    </Panel>
   )
 }
 
@@ -70,9 +55,9 @@ export function RecentSection() {
   const query = useAgentCasesQuery(customerId, RECENT_QUERY, verified)
   const base = `/inbound/customers/${customerId}/cases`
   return (
-    <Card
+    <Panel
       title="Recent requests"
-      action={
+      actions={
         <Link to={base} className={linkClass}>
           View all
         </Link>
@@ -103,6 +88,6 @@ export function RecentSection() {
           ))}
         </ul>
       )}
-    </Card>
+    </Panel>
   )
 }

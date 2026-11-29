@@ -3,6 +3,7 @@ import { ChevronDown, Tag } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { useLocation } from 'react-router'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -148,13 +149,13 @@ export function PromotionsPage() {
         <div className="flex flex-col gap-6">
           {subscriptions.isError ? (
             // Without E5 the "Claimed for number ending …" lines can't be shown; say so instead of hiding them (FC8).
-            <section aria-label="Your numbers" className="enter-soft rounded-xl border border-line bg-surface shadow-soft-sm">
+            <Panel ariaLabel="Your numbers">
               <SectionErrorState
                 title={NUMBERS_ERROR_TITLE}
                 error={subscriptions.error}
                 onRetry={() => void subscriptions.refetch()}
               />
-            </section>
+            </Panel>
           ) : null}
           <div className="grid gap-6 xl:grid-cols-2">
             {query.data.map((promotion) => (

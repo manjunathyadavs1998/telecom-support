@@ -1,14 +1,14 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { Inbox, Receipt, Smartphone, Wallet } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { OWN_FORBIDDEN_HANDLING } from '@/app/queryClient'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { LoadingState } from '@/components/states/LoadingState'
 import { SECTION_FORBIDDEN_TITLE, SectionErrorState } from '@/components/states/SectionErrorState'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
 import { formatDate, formatDateTime, formatInr, isPositiveMoney } from '@/lib/format'
 import { PAY_BILL_PATH, PAYMENT_HISTORY_PATH, paymentStatusPath } from '@/features/customer/payments/paymentFormat'
 import { fetchOpenInvoices, fetchPayments, openInvoicesQueryKey, paymentsQueryKey } from '@/features/customer/payments/queries'
@@ -45,19 +45,12 @@ type CardProps = {
   children: ReactNode
 }
 
-/** One dashboard card: a `<section aria-labelledby>` with its own heading (frontend.md §3 Dashboard). */
+/** One dashboard card: a labelled shared panel with its own heading (frontend.md §3 Dashboard). */
 function DashboardCard({ title, action, className, children }: CardProps) {
-  const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className={cn('flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6', className)}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="text-lg font-semibold text-foreground">
-          {title}
-        </h2>
-        {action}
-      </div>
+    <Panel title={title} actions={action} className={className}>
       {children}
-    </section>
+    </Panel>
   )
 }
 

@@ -10,6 +10,7 @@ import { Pagination } from '@/components/data/Pagination'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { INVALID_LINK_NOTICE, LIST_PAGE_SIZE, useListParams, type ListParams } from '@/components/data/useListParams'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -133,7 +134,7 @@ export function RequestListPage() {
 
   return (
     <PageContainer title="Service requests" description="Your requests and their status." actions={<NewRequestLink />}>
-      <div className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 lg:flex-row lg:items-start lg:justify-between">
+      <Panel ariaLabel="Request filters" className="p-4 md:p-4 lg:flex-row lg:items-start lg:justify-between">
         <DateRangeFilter
           ref={filterRef}
           value={params}
@@ -141,7 +142,7 @@ export function RequestListPage() {
           onReset={() => setFilters({ reference: params.reference })}
         />
         <ReferenceSearch value={params.reference} onSearch={(reference) => setFilters({ ...range, reference })} />
-      </div>
+      </Panel>
       {invalidNotice ? (
         <Alert asChild>
           <output className="block">{INVALID_LINK_NOTICE}</output>
