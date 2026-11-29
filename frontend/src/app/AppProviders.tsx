@@ -19,7 +19,16 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      <Toaster theme="light" position="top-right" richColors closeButton />
+      <Toaster
+        theme="light"
+        position="top-right"
+        richColors
+        closeButton
+        toastOptions={{
+          // ui-refresh P5: toasts match the panel style (soft border, warm surface, soft shadow, Inter)
+          classNames: { toast: 'rounded-xl border border-line font-sans shadow-soft-lg' },
+        }}
+      />
     </QueryClientProvider>
   )
 }

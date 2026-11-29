@@ -47,7 +47,7 @@ export function FormItem({ className, ...props }: ComponentProps<'div'>) {
   const id = useId()
   return (
     <FormItemContext value={{ id }}>
-      <div className={cn('flex flex-col gap-1.5', className)} {...props} />
+      <div className={cn('flex flex-col gap-2', className)} {...props} />
     </FormItemContext>
   )
 }
@@ -70,7 +70,7 @@ export function FormMessage({ className, ...props }: ComponentProps<'p'>) {
   const { error, formMessageId } = useFormField()
   if (!error?.message) return null
   return (
-    <p id={formMessageId} className={cn('text-sm text-destructive', className)} {...props}>
+    <p id={formMessageId} className={cn('enter-soft text-sm font-medium text-destructive', className)} {...props}>
       {error.message}
     </p>
   )
