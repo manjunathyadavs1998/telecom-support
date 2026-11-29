@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -124,7 +125,7 @@ function Frame({ customerId }: { customerId: number }) {
             </Button>
           }
         >
-          <section aria-label="Customer" className="flex flex-col gap-3 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
+          <Panel ariaLabel="Customer" className="gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <p className="text-lg font-semibold text-foreground">{p?.fullName ?? match?.maskedName ?? 'Customer'}</p>
@@ -168,7 +169,7 @@ function Frame({ customerId }: { customerId: number }) {
                 ) : null}
               </dl>
             ) : null}
-          </section>
+          </Panel>
 
           {verified || lost ? (
             <div className="flex flex-wrap items-end justify-between gap-3 border-b">

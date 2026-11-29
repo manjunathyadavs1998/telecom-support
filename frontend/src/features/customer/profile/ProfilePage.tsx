@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react'
-import { useId, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
+import { Panel } from '@/components/layout/Panel'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -15,18 +16,6 @@ import { ContactChangeDialog } from './ContactChangeDialog'
 import { useProfileQuery } from './queries'
 
 export const BILLING_ADDRESS_NOTICE = "You can't change your billing address here. Contact customer support to change it."
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -110,7 +99,7 @@ function AddressLines({ address }: { address: BillingAddress }) {
 function ProfileDetails({ profile }: { profile: Profile }) {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Section title="Personal details">
+      <Panel title="Personal details">
         <dl className="grid gap-4 sm:grid-cols-2">
           <Field label="Full name">{profile.fullName}</Field>
           <Field label="Primary mobile">{profile.primaryMsisdn}</Field>
@@ -127,8 +116,8 @@ function ProfileDetails({ profile }: { profile: Profile }) {
         >
           <AliasForm profile={profile} />
         </Can>
-      </Section>
-      <Section title="Contact details">
+      </Panel>
+      <Panel title="Contact details">
         <dl className="flex flex-col gap-4">
           <ContactRow
             label="Email"
@@ -145,8 +134,8 @@ function ProfileDetails({ profile }: { profile: Profile }) {
             primaryMsisdn={profile.primaryMsisdn}
           />
         </dl>
-      </Section>
-      <Section title="Billing address">
+      </Panel>
+      <Panel title="Billing address">
         <AddressLines address={profile.billingAddress} />
         <Alert asChild>
           <p>
@@ -154,7 +143,7 @@ function ProfileDetails({ profile }: { profile: Profile }) {
             <span>{BILLING_ADDRESS_NOTICE}</span>
           </p>
         </Alert>
-      </Section>
+      </Panel>
     </div>
   )
 }

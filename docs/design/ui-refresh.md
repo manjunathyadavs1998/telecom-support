@@ -49,3 +49,11 @@ an agent workspace.
   utilities; animated dialogs/menus/selects/drawer; softer shell with eased nav and page entry; `Panel`, soft tables/cards, restyled
   empty/error/skeleton states; every feature screen on tokens (only the navy sidebar keeps white overlays). U7 skipped (light only).
   Checks: typecheck, lint, build green. `Panel` adoption in screen markup (replacing the restyled section boxes) is a follow-up.
+- 2026-11-29: `Panel` adopted in 19 screens (local `Section`/`Card` helpers removed). Seven sections keep hand-written markup with the
+  same panel classes because they need behaviour `Panel` doesn't offer: focus-target headings after submit (create request, raise
+  request), print styles (receipt), live regions (payment status), anchor scroll targets (promotions), and the verify/bill panels'
+  custom headings. Checks green.
+- 2026-11-29 (user chose "more UI polish"): polish increments, presentation only —
+  P1 sign-in page (ambient glow, rounded card, subtitle) and system pages (not found / access denied / coming soon as panelled
+  empty states with an icon); P2 tables (uppercase small headers, roomier cells, tabular numbers); P3 page header (divider under
+  the title row, description width); P4 forms (field spacing, label tone, error entry); P5 toasts in the panel style. Checks green.

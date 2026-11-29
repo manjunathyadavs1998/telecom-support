@@ -1,6 +1,6 @@
 import { Smartphone } from 'lucide-react'
-import { useId } from 'react'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { LoadingState } from '@/components/states/LoadingState'
 import { SectionErrorState } from '@/components/states/SectionErrorState'
@@ -11,15 +11,11 @@ import { useAgentSubscriptionsQuery, useVerifiedCustomer } from './queries'
 
 /** Overview Lines and plans (03-inbound/frontend.md §3.4, I6; INB-01.3): read-only. */
 export function LinesSection() {
-  const headingId = useId()
   const { customerId, verified } = useVerifiedCustomer()
   const query = useAgentSubscriptionsQuery(customerId, verified)
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        Lines and plans
-      </h2>
+    <Panel title="Lines and plans">
       {query.isError ? (
         <SectionErrorState title="We couldn't load the lines" error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
@@ -56,6 +52,6 @@ export function LinesSection() {
           })}
         </ul>
       )}
-    </section>
+    </Panel>
   )
 }

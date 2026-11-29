@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { statusLabel } from '@/components/data/statusLabel'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
 import { Alert } from '@/components/ui/alert'
@@ -133,14 +134,12 @@ export function CaseDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <section aria-label="Description" className="flex flex-col gap-2 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
-            <h2 className="text-base font-semibold">Description</h2>
+          <Panel title="Description" className="gap-2 p-4 md:p-4">
             <p className="whitespace-pre-wrap break-words">{detail.description}</p>
-          </section>
-          <section aria-label="Activity" className="flex flex-col gap-3 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
-            <h2 className="text-base font-semibold">Activity</h2>
+          </Panel>
+          <Panel title="Activity" className="gap-3 p-4 md:p-4">
             <ActivityTimeline activity={detail.activity} />
-          </section>
+          </Panel>
           <NoteComposer detail={detail} />
         </div>
         <CaseSidePanels detail={detail} />

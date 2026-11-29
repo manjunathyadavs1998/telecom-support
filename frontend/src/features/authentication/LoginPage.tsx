@@ -48,16 +48,26 @@ export function LoginPage() {
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-sidebar p-4">
-      <Card className="w-full max-w-sm sm:p-8">
+    <main
+      id="main"
+      tabIndex={-1}
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-sidebar p-4"
+    >
+      {/* soft ambient glow (ui-refresh P1); decorative */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_40rem_at_15%_10%,rgb(29_78_216/0.35),transparent_60%),radial-gradient(50rem_35rem_at_90%_90%,rgb(82_193_196/0.18),transparent_60%)]"
+      />
+      <Card className="enter-soft relative w-full max-w-sm rounded-2xl border-white/10 shadow-soft-lg sm:p-8">
         <CardHeader>
           <div className="flex items-center gap-2">
             <RadioTower aria-hidden="true" className="size-6 text-primary" />
-            <span className="text-lg font-semibold">Telecom</span>
+            <span className="text-lg font-semibold tracking-tight">Telecom</span>
           </div>
-          <h1 tabIndex={-1} className="text-2xl font-semibold text-foreground focus-visible:outline-none">
+          <h1 tabIndex={-1} className="text-2xl font-semibold tracking-tight text-foreground focus-visible:outline-none">
             Sign in
           </h1>
+          <p className="text-sm text-muted-foreground">Customer support workspace</p>
         </CardHeader>
         {banner ? (
           <Alert variant="info" asChild className="mb-4">

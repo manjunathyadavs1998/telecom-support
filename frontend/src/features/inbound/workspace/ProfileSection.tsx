@@ -1,5 +1,6 @@
-import { useId, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { LoadingState } from '@/components/states/LoadingState'
 import { SectionErrorState } from '@/components/states/SectionErrorState'
 import { Badge } from '@/components/ui/badge'
@@ -38,16 +39,12 @@ function ContactState({ value, verified }: { value: string | null | undefined; v
 
 /** Overview Profile (03-inbound/frontend.md §3.4, I5; INB-01.3). No billing address (backend R7). */
 export function ProfileSection() {
-  const headingId = useId()
   const { customerId, verified } = useVerifiedCustomer()
   const query = useAgentProfileQuery(customerId, verified)
   const profile = query.data
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        Profile
-      </h2>
+    <Panel title="Profile">
       {query.isError ? (
         <SectionErrorState title="We couldn't load the profile" error={query.error} onRetry={() => void query.refetch()} />
       ) : !profile ? (
@@ -80,6 +77,6 @@ export function ProfileSection() {
           </Field>
         </dl>
       )}
-    </section>
+    </Panel>
   )
 }

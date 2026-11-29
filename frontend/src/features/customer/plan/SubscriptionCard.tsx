@@ -1,6 +1,7 @@
 import { ChevronDown, Info } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import { StatusBadge } from '@/components/data/StatusBadge'
+import { Panel } from '@/components/layout/Panel'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -76,7 +77,7 @@ export function SubscriptionCard({ subscription, children }: SubscriptionCardPro
   const pending = pendingChangeText(subscription)
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
+    <Panel ariaLabel={plan.name}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 id={headingId} className="text-lg font-semibold text-foreground">
@@ -127,6 +128,6 @@ export function SubscriptionCard({ subscription, children }: SubscriptionCardPro
         </div>
       </div>
       {children}
-    </section>
+    </Panel>
   )
 }

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { DateRangeFilter, type DateRangeFilterHandle } from '@/components/data/DateRangeFilter'
 import { statusLabel } from '@/components/data/statusLabel'
+import { Panel } from '@/components/layout/Panel'
 import type { ListFilters, ListParams } from '@/components/data/useListParams'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -48,7 +49,7 @@ export function CaseFilters({ params, setFilters, filterRef }: CaseFiltersProps)
   }
 
   return (
-    <div className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
+    <Panel ariaLabel="Case filters" className="p-4 md:p-4">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <DateRangeFilter
           ref={filterRef}
@@ -121,6 +122,6 @@ export function CaseFilters({ params, setFilters, filterRef }: CaseFiltersProps)
           </Select>
         </div>
       </div>
-    </div>
+    </Panel>
   )
 }

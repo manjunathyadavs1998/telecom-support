@@ -7,6 +7,7 @@ import { Pagination } from '@/components/data/Pagination'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { INVALID_LINK_NOTICE, LIST_PAGE_SIZE, useListParams, type ListParams } from '@/components/data/useListParams'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { ErrorState } from '@/components/states/ErrorState'
 import { LoadingState } from '@/components/states/LoadingState'
@@ -91,9 +92,9 @@ export function PaymentHistoryPage() {
 
   return (
     <PageContainer title="Payment history" description="Your payments and their status." actions={<PayBillLink />}>
-      <div className="enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
+      <Panel ariaLabel="Date filter" className="md:p-4">
         <DateRangeFilter ref={filterRef} value={params} onApply={(next) => setFilters(next)} onReset={() => setFilters({})} />
-      </div>
+      </Panel>
       {invalidNotice ? (
         <Alert asChild>
           <output className="block">{INVALID_LINK_NOTICE}</output>

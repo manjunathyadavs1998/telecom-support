@@ -1,8 +1,9 @@
 import { SearchX } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,25 +19,15 @@ function minutesLeft(verifiedUntil: string | null | undefined): number {
 
 /** The masked hit (§3.1): never more than `CustomerMatch` before verification (NFR-PRIV). */
 function MatchCard({ customerId }: { customerId: number }) {
-  const headingId = useId()
   const { data: match } = useCustomerMatch(customerId)
   if (!match) return null
   const left = minutesLeft(match.verifiedUntil)
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 id={headingId} className="text-lg font-semibold text-foreground">
-            {match.maskedName}
-          </h2>
-          <p className="text-muted-foreground">
-            {match.maskedMsisdn} · Customer {match.customerRef}
-          </p>
-        </div>
-        {left > 0 ? (
-          <Badge className="border-success/30 bg-success/10 text-success-foreground">Verified · {left} min left</Badge>
-        ) : null}
-      </div>
+    <Panel
+      title={match.maskedName}
+      description={<>{match.maskedMsisdn} · Customer {match.customerRef}</>}
+      actions={left > 0 ? <Badge className="border-success/30 bg-success/10 text-success-foreground">Verified · {left} min left</Badge> : null}
+    >
       <dl className="flex flex-wrap gap-x-6 gap-y-2">
         <div className="flex items-center gap-2">
           <dt className="text-sm text-muted-foreground">Customer</dt>
@@ -62,7 +53,7 @@ function MatchCard({ customerId }: { customerId: number }) {
           <Link to={`/inbound/customers/${match.customerId}`}>{left > 0 ? 'Open workspace' : 'Verify identity'}</Link>
         </Button>
       </div>
-    </section>
+    </Panel>
   )
 }
 
@@ -73,11 +64,11 @@ export function CustomerSearchPage() {
   const [result, setResult] = useState<Result>({ kind: 'none' })
   return (
     <PageContainer title="Customer search" description="Find the caller by their mobile number, then verify their identity.">
-      <section aria-label="Search" className="enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
+      <Panel ariaLabel="Search">
         <CustomerSearchForm
           onResult={(match) => setResult(match ? { kind: 'hit', customerId: match.customerId } : { kind: 'empty' })}
         />
-      </section>
+      </Panel>
       <div aria-live="polite">
         {result.kind === 'empty' ? (
           <EmptyState

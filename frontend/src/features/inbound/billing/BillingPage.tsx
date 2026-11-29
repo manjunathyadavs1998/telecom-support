@@ -1,10 +1,11 @@
 import { Receipt, Wallet } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import { DataTable, type DataTableColumn } from '@/components/data/DataTable'
 import { DateRangeFilter, type DateRangeFilterHandle } from '@/components/data/DateRangeFilter'
 import { Pagination } from '@/components/data/Pagination'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { INVALID_LINK_NOTICE, LIST_PAGE_SIZE, useListParams, type ListParams } from '@/components/data/useListParams'
+import { Panel } from '@/components/layout/Panel'
 import { EmptyState } from '@/components/states/EmptyState'
 import { LoadingState } from '@/components/states/LoadingState'
 import { SectionErrorState } from '@/components/states/SectionErrorState'
@@ -16,18 +17,6 @@ import { ApiError } from '@/services/api/errors'
 import type { Invoice, Payment, PaymentPage } from '@/types/api'
 import { useAgentInvoicesQuery, useVerifiedCustomer } from '../workspace/queries'
 import { useAgentPaymentsQuery } from './queries'
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
 
 const INVOICE_COLUMNS: DataTableColumn<Invoice>[] = [
   { id: 'invoice', header: 'Invoice', cell: (row) => <span className="font-mono">{row.invoiceRef}</span> },
@@ -54,7 +43,7 @@ function InvoicesSection() {
   const { customerId, verified } = useVerifiedCustomer()
   const query = useAgentInvoicesQuery(customerId, undefined, verified)
   return (
-    <Section title="Invoices">
+    <Panel title="Invoices">
       {query.isError ? (
         <SectionErrorState title="We couldn't load the invoices" error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data ? (
@@ -64,7 +53,7 @@ function InvoicesSection() {
       ) : (
         <DataTable columns={INVOICE_COLUMNS} rows={query.data} caption="Latest 12 invoices" rowKey={(row) => String(row.id)} />
       )}
-    </Section>
+    </Panel>
   )
 }
 
@@ -88,7 +77,7 @@ function PaymentsSection() {
   const data = query.isError ? (filterError ? lastGood : undefined) : query.data
 
   return (
-    <Section title="Payments">
+    <Panel title="Payments">
       <DateRangeFilter ref={filterRef} value={params} onApply={(next) => setFilters(next)} onReset={() => setFilters({})} />
       {invalidNotice ? (
         <Alert asChild>
@@ -128,7 +117,7 @@ function PaymentsSection() {
           <Pagination page={params.page} totalPages={data.totalPages} totalItems={data.totalItems} size={LIST_PAGE_SIZE} onPage={setPage} />
         </div>
       )}
-    </Section>
+    </Panel>
   )
 }
 
