@@ -1,6 +1,6 @@
 # 01 Foundation — frontend design
 
-- Status: **Approved** (revision 2) · Date: 2026-11-24
+- Status: **Approved** (revision 2) · Date: 2026-11-24 · §14 erratum FE-E1 approved by user 2026-11-29
 - BRD: §15 phase 1, §10, §10.1, §10.2, §16 (application shell), XC-01, XC-02, XC-03, XC-07, XC-08, BR-10, NFR-A11Y, NFR-RESP, NFR-OBS, NFR-MAINT
 - Backend contract: [`openapi.yaml`](openapi.yaml), [`backend.md`](backend.md) §3, §4.2, §4.3, §5, **§12 erratum E2 (prerequisite, awaiting approval)** · Conventions: [`../00-overview.md`](../00-overview.md) · ADR 0001, 0003
 - Visual direction: `docs/brd/images/00-overview.png`, `docs/brd/images/cus-01-dashboard.png` (dark navy sidebar, white header, card content)
@@ -129,7 +129,7 @@ mutations never retry and are never optimistic: nothing shows as done before the
 ## 6. Forms and validation
 | Form | Zod schema fields | Server error mapping |
 |---|---|---|
-| Login | `username`: string, trim, 1–64 ("Enter your mobile number or employee ID"); `password`: string, 1–128, not trimmed | 400 `errors[]` → field errors for `username`/`password`, others → root · 401 → root "Invalid username or password." (server `detail`) · 403 → re-bootstrap CSRF and retry once, then root generic · 429 → root "Too many attempts. Try again in N s." with live countdown from `Retry-After`, submit disabled until 0 · 5xx/network → root generic + correlation id |
+| Login | `username`: string, trim, 1–64 ("Enter your mobile number or employee ID"); a 10-digit Indian mobile becomes `+91…` (§14 FE-E1); `password`: string, 1–128, not trimmed | 400 `errors[]` → field errors for `username`/`password`, others → root · 401 → root "Invalid username or password." (server `detail`) · 403 → re-bootstrap CSRF and retry once, then root generic · 429 → root "Too many attempts. Try again in N s." with live countdown from `Retry-After`, submit disabled until 0 · 5xx/network → root generic + correlation id |
 
 `applyProblemToForm(error, setError, fields)` (in `services/api/errors.ts`) is the reusable mapping for every later form: known
 `errors[].field` → `setError(field)`, the rest → `setError('root.server')`.
@@ -246,3 +246,15 @@ F4 §7 (Client), §10 `apiClient.test` · F5 §7 (After login, Logout, Cross-tab
 F7 §9, §12 · F8 §9, backend §12 E2 · F9 §7 (Types) · F10 §7 (Logout, 403), §10 · F11 §2, §3 System pages ·
 F12 §3 Login, §10 `LoginForm.test` · F13 §2, OQ 2 · F14 §9 (no `/actuator` proxy), OQ 1 · F15 §1, OQ 10 · F16 traceability.md.
 Planner decision 1 (customer portal gate): §2. Former §12 follow-ups F1–F3 moved into backend erratum E2.
+
+## 14. Errata
+
+### FE-E1 — Sign in with a 10-digit mobile number · Status: **Approved** (user, 2026-11-29)
+**Problem.** Customer usernames are stored in E.164 (`+919800000001`) and the label says "Enter your mobile number or employee ID",
+but the form only trims, so `9800000001` (or `98000 00001`) fails as an unknown user (401). Found in manual testing.
+**Change (§6 Login).** After trimming, if the username with spaces and hyphens removed is exactly 10 digits starting 6–9, send
+`+91` + those digits (the 02 §6 / 03 OQ 6 rule used by the profile, search and KBA forms). Anything else — employee IDs such as
+`IN001` or `T-OUT`, or a full `+…` number — is sent as typed (trimmed), hyphens kept. The backend is unchanged (it still matches
+the username exactly), and the 401 copy stays "Invalid username or password." (no hint whether the user exists, NFR-SEC).
+Tests (deferred, user decision 2026-11-27): `9800000001`, `98000-00001`, `98000 00001` → `+919800000001`; `IN001`, `T-OUT`,
+`+919800000001`, `12345` (too short) unchanged.

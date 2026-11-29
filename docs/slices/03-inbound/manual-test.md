@@ -16,7 +16,7 @@ Open http://localhost:8080. Password for every seed user: `Password@123`. Dev OT
 |---|---|
 | IN001 | Inbound agent: search, verify, view, raise requests; reactivation **history only** |
 | IN002 | Inbound agent + reactivation approver: everything incl. restore service |
-| CUS001 | Customer: must be refused on `/inbound` |
+| +919800000001 | Customer (username is the mobile number; 10 digits also work after 01 FE-E1): must be refused on `/inbound` |
 
 | Search | Customer | Use for | KBA answers |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Open http://localhost:8080. Password for every seed user: `Password@123`. Dev OT
 Tip: keep DevTools → Network open. The mobile number must never appear in a URL; before verification only `identity-checks/current` is called.
 
 ## 1. Routes and access (F2)
-- [ ] CUS001 → `/inbound` shows Forbidden. IN001 sees "Customer search" in the sidebar.
+- [ ] Customer `+919800000001` → `/inbound` shows Forbidden. IN001 sees "Customer search" in the sidebar.
 - [ ] `/inbound/customers/x` and `/inbound/customers/1/cases/PAY-20261125-000007` → Not Found, no API call.
 
 ## 2. Customer search (F5)
