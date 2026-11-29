@@ -2,9 +2,9 @@
 
 | Gate | Backend | Frontend |
 |---|---|---|
-| Design | ☑ `docs/design/05-business/backend.md` + `openapi.yaml` — **Draft — Proposed** (branch `design/05-business`; `check-docs.sh` green 2026-11-29) | ☐ `docs/design/05-business/frontend.md` — to design (may run in parallel with the BE build, own worktree) |
-| Approved by user | ☐ (4 OQs need a decision: 1, 2, 6, 8) | ☐ |
-| Tasks planned | ☐ B1–B9 proposed below; confirmed on design approval | ☐ |
+| Design | ☑ `docs/design/05-business/backend.md` + `openapi.yaml` — **Approved** rev 1 2026-11-29 (branch `design/05-business`; `check-docs.sh` green 2026-11-29) | ☐ `docs/design/05-business/frontend.md` — to design (may run in parallel with the BE build, own worktree) |
+| Approved by user | ☑ 2026-11-29 (OQ 1, 2, 6, 8 as recommended; other defaults) | ☐ |
+| Tasks planned | ☑ B1–B9 confirmed 2026-11-29 | ☐ |
 | Built | ☐ branch `slice/05-business-be` | ☐ branch `slice/05-business-fe` |
 | Checks green | ☐ | ☐ |
 | Review clean (no open High) | ☐ `review.md` | ☐ `review-frontend.md` |

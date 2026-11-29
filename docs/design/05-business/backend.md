@@ -1,6 +1,6 @@
 # 05 Business analytics and audit/export — backend design
 
-- Status: **Draft — Proposed** (awaiting approval) · Date: 2026-11-29
+- Status: **Approved** (revision 1) · Date: 2026-11-29 · approved by user 2026-11-29: OQ 1 own queue scope for agents, OQ 2 flow + backlog metrics, OQ 6/8 export defaults; other OQ defaults kept (design review skipped)
 - BRD: BUS-01..BUS-03, BR-03, BR-05, BR-06, BR-10, XC-02, XC-04, XC-05, XC-06, NFR-PERF, NFR-PRIV, NFR-SEC, NFR-OBS, NFR-MAINT, §7.1, §8 (Analytics / export row incl. the outbound "Operational view"), §12 (data minimisation), §14 #11, §15 phase 5
 - Conventions: [`../00-overview.md`](../00-overview.md) rev 4 (§1 module row "Analytics & reports" is filled in here; edges in §1 below need a rev 5 note on approval) · Contract: [`openapi.yaml`](openapi.yaml) (shared components copied verbatim from 01/03/04, as 03/04 did) · Precedents: [`../04-outbound/backend.md`](../04-outbound/backend.md) (scope S, R1 counts, PR #17 time reads), [`../../slices/04-outbound/review.md`](../../slices/04-outbound/review.md) (#1 lock order, #2 REPEATABLE READ snapshot)
 

@@ -3,7 +3,7 @@ info:
   title: Telecom Customer Support API — 05 Business analytics and audit/export
   version: 0.5.0
   description: |
-    Status: **Draft — Proposed** (awaiting approval, with backend.md). Contract-first spec for slice 05 (see backend.md).
+    Status: **Approved** (rev 1, 2026-11-29, with backend.md).md). Contract-first spec for slice 05 (see backend.md).
     Auth (session cookie, CSRF header) and the shared components (ProblemDetail, FieldViolation, CorrelationId, XsrfToken,
     Problem, From, To, Page, Size, Reference) are **copied verbatim** from 01-foundation/03-inbound/04-outbound openapi.yaml;
     Severity, CaseStatus, PublicCaseStatus, CaseChannel and ClosureType are copied from 04-outbound/openapi.yaml, so this file
