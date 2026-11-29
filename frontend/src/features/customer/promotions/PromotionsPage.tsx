@@ -64,21 +64,8 @@ function PromotionCard({ promotion, subscriptions }: PromotionCardProps) {
     .map((id) => byId.get(id)?.msisdn)
     .filter((msisdn): msisdn is string => Boolean(msisdn))
   return (
-    <section
-      id={promotion.code}
-      aria-labelledby={headingId}
-      className="flex scroll-mt-4 flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6"
-    >
-      <div className="flex flex-col gap-1">
-        <h2
-          id={headingId}
-          tabIndex={-1}
-          className="rounded-sm text-lg font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {promotion.title}
-        </h2>
-        <p className="text-foreground">{promotion.shortDescription}</p>
-      </div>
+    <Panel id={promotion.code} className="scroll-mt-4" focusableHeading headingId={headingId} title={promotion.title}>
+      <p className="-mt-2 text-foreground">{promotion.shortDescription}</p>
       <dl className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-0.5">
           <dt className="text-sm text-muted-foreground">Valid until</dt>
@@ -100,7 +87,7 @@ function PromotionCard({ promotion, subscriptions }: PromotionCardProps) {
       <Can allOf={['promotion.claim', 'plan.read']}>
         <ClaimDialog promotion={promotion} subscriptions={subscriptions} />
       </Can>
-    </section>
+    </Panel>
   )
 }
 

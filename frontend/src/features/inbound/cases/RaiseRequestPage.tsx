@@ -41,6 +41,7 @@ import {
   type RaiseRequestInput,
 } from './raiseRequestSchema'
 import { SeverityField } from './SeverityField'
+import { Panel } from '@/components/layout/Panel'
 
 const DIRTY_KEY = 'raise-request'
 const STILL_SUBMITTING = 'Still being submitted. Please wait a moment and try again.'
@@ -394,7 +395,6 @@ function Confirmation({
   created: AgentCaseCreated
   onAnother: () => void
 }) {
-  const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [copied, setCopied] = useState<'' | 'Copied' | "Couldn't copy. Select the reference instead.">('')
   useEffect(() => headingRef.current?.focus(), [])
@@ -408,12 +408,13 @@ function Confirmation({
   }
 
   return (
-    <section aria-labelledby={headingId} className="flex max-w-2xl flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
+    <Panel
+      className="max-w-2xl"
+      headingRef={headingRef}
+      title={`Request ${created.reference} created. Read this reference to the customer.`}
+    >
       {/* §3.8: announced as a status message; the heading takes focus. */}
       <output className="sr-only">Request {created.reference} created.</output>
-      <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-lg font-semibold focus-visible:outline-none">
-        Request {created.reference} created. Read this reference to the customer.
-      </h2>
       <div className="flex items-center gap-2">
         <Button type="button" variant="outline" onClick={copy}>
           <Copy aria-hidden="true" className="size-4" />
@@ -457,7 +458,7 @@ function Confirmation({
           Raise another
         </Button>
       </div>
-    </section>
+    </Panel>
   )
 }
 

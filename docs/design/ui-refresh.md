@@ -57,3 +57,7 @@ an agent workspace.
   P1 sign-in page (ambient glow, rounded card, subtitle) and system pages (not found / access denied / coming soon as panelled
   empty states with an icon); P2 tables (uppercase small headers, roomier cells, tabular numbers); P3 page header (divider under
   the title row, description width); P4 forms (field spacing, label tone, error entry); P5 toasts in the panel style. Checks green.
+- 2026-11-29 P6: `Panel` gains `id`, `headingRef` (focus target after submit), `focusableHeading`, a fixed `headingId` (focused by
+  id from `#<code>` links) and `ariaLabel` taking priority over the title. The last seven hand-written sections (verify panel, raise
+  request / create request confirmations, promotions cards, payment status, receipt incl. print styles, bill) now use it: every
+  section box in the app is one component. Accessible names and focus behaviour unchanged. Checks green.

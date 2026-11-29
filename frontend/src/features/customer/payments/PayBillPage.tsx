@@ -32,6 +32,7 @@ import {
   useStoredPaymentQuery,
 } from './queries'
 import { redirectTo } from './redirect'
+import { Panel } from '@/components/layout/Panel'
 
 export const PAYMENT_METHODS_INFO = "You'll choose UPI, card, net banking or wallet on the secure payment page."
 export const AMOUNT_CHANGED_MESSAGE = 'The amount due has changed.'
@@ -322,12 +323,17 @@ function PayForm({ invoices, onRefetchInvoices }: { invoices: Invoice[]; onRefet
           />
         ) : null}
         {selected ? (
-          <section aria-label={`Bill ${selected.invoiceRef}`} className="flex flex-col gap-2 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4">
-            <h2 className="font-semibold">
-              Bill <span className="font-mono">{selected.invoiceRef}</span>
-            </h2>
+          <Panel
+            ariaLabel={`Bill ${selected.invoiceRef}`}
+            title={
+              <>
+                Bill <span className="font-mono">{selected.invoiceRef}</span>
+              </>
+            }
+            className="gap-2 md:p-4"
+          >
             <InvoiceDetails invoice={selected} />
-          </section>
+          </Panel>
         ) : null}
         <p className="text-sm text-muted-foreground">{PAYMENT_METHODS_INFO}</p>
         {selected && !underReview ? (

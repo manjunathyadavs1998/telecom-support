@@ -17,6 +17,7 @@ import { KbaForm } from './KbaForm'
 import { OtpStep } from './OtpStep'
 import { useStartIdentityCheck } from './queries'
 import { checkAttemptsRemaining, checkReason, type KbaValues, secondsUntil, useRootFocus, type RootProblem } from './verifySchemas'
+import { Panel } from '@/components/layout/Panel'
 
 export const VERIFIED_TOAST = 'Customer verified for 30 minutes'
 const SEARCH_EXPIRED = 'The search expired. Enter the number again.'
@@ -193,17 +194,11 @@ export function VerifyPanel({ customerId, onVerified }: VerifyPanelProps) {
   ) : null
 
   return (
-    <section aria-labelledby={headingId} className="flex max-w-xl flex-col gap-4 enter-soft rounded-xl border border-line bg-surface shadow-soft-sm p-4 md:p-6">
-      <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="text-lg font-semibold text-foreground">
-          Verify the caller&apos;s identity
-        </h2>
-        {match ? (
-          <p className="text-muted-foreground">
-            {match.maskedName} · {match.maskedMsisdn} · Customer {match.customerRef}
-          </p>
-        ) : null}
-      </div>
+    <Panel
+      className="max-w-xl"
+      title="Verify the caller&apos;s identity"
+      description={match ? `${match.maskedName} · ${match.maskedMsisdn} · Customer ${match.customerRef}` : undefined}
+    >
       {throttleAlert}
 
       {step.kind === 'search' ? (
@@ -273,6 +268,6 @@ export function VerifyPanel({ customerId, onVerified }: VerifyPanelProps) {
           onVerified={verified}
         />
       ) : null}
-    </section>
+    </Panel>
   )
 }
