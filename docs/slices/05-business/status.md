@@ -7,7 +7,7 @@
 | Tasks planned | ☑ B1–B9 confirmed 2026-11-29 | ☑ F1–F9 confirmed 2026-11-29 |
 | Built | ☑ branch `slice/05-business-be` (B1–B9, 2026-11-29) | ☑ branch `slice/05-business-fe` (F1–F9, 2026-11-29) |
 | Checks green | ☑ `check-backend.sh -o` PASS 2026-11-29 after review fixes: 611 tests, 0 failed | ☑ `check-frontend.sh typecheck lint build gen:api:check` PASS 2026-11-29 |
-| Review clean (no open High) | ☑ `review.md` 2026-11-29: 1 High, 2 Medium, 9 Low → 9 fixed, 3 accepted (#5, #8, #10) | ☐ `review-frontend.md` |
+| Review clean (no open High) | ☑ `review.md` 2026-11-29: 1 High, 2 Medium, 9 Low → 9 fixed, 3 accepted (#5, #8, #10) | ☑ `review-frontend.md` 2026-11-29: 0 High, 5 Medium, 13 Low → all 18 resolved (17 fixed, #9 changed) |
 | PR | ☑ #35 | ☐ #… |
 | Merged (by user) | ☑ 2026-11-29 (`5681847`) | ☐ |
 

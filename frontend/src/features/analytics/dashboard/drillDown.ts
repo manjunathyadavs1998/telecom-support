@@ -97,7 +97,7 @@ function queueTarget(source: DrillSource, f: ReportFilters, today: string): Dril
     to = source.date
   }
   const span = daysBetween(from, to)
-  if (span === null || span < 0 || span > 365) return null
+  if (span === null || span < 0 || span > 366) return null
   search.set('from', from)
   search.set('to', to)
   for (const value of statuses) search.append('status', value)

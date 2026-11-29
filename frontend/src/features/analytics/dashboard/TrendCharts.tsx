@@ -65,6 +65,28 @@ function backlogText(trend: CaseTrend): string {
   return `Open cases at the end of each day: ${first.openAtEnd} on ${shortDate(first.date)}, ${last.openAtEnd} on ${shortDate(last.date)}${last.partial ? ' (in progress)' : ''}.`
 }
 
+const TOOLTIP_LABEL: Record<string, string> = { created: 'Created', resolved: 'Resolved', closed: 'Closed', openAtEnd: 'Open at end of day' }
+
+/** One line per measure from the day's own values (the partial-day helper series would list it twice). */
+function DayTooltip({ keys, active, payload }: { keys: readonly string[]; active?: boolean; payload?: readonly { payload?: Row }[] }) {
+  const row = payload?.[0]?.payload
+  if (!active || !row) return null
+  const bucket = (k: string) => (row[k] ?? row[`${k}Partial`]) as number | null
+  return (
+    <div className="rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-soft-md">
+      <p className="font-medium">
+        {formatDate(String(row.date))}
+        {row.partial ? ' (in progress)' : ''}
+      </p>
+      {keys.map((k) => (
+        <p key={k} className="tabular-nums">
+          {TOOLTIP_LABEL[k]}: {bucket(k) ?? 0}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 /** A label on the last point only (selective direct labels, dataviz). */
 function endLabel(name: string, lastIndex: number) {
   function EndLabel(props: { x?: number | string; y?: number | string; index?: number }) {
@@ -133,11 +155,11 @@ export function TrendCharts({ trend, state, drill }: TrendChartsProps) {
         table={table}
         chart={
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 72, bottom: 0, left: 0 }}>
+            <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 72, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis dataKey="label" {...AXIS} tickLine={false} />
               <YAxis allowDecimals={false} width={40} {...AXIS} tickLine={false} axisLine={false} />
-              <Tooltip cursor={{ stroke: 'var(--chart-axis)' }} />
+              <Tooltip cursor={{ stroke: 'var(--chart-axis)' }} content={<DayTooltip keys={['created', 'resolved', 'closed']} />} />
               <Legend verticalAlign="top" height={28} iconType="plainline" />
               {SERIES.map((s) => (
                 <Line
@@ -188,11 +210,11 @@ export function TrendCharts({ trend, state, drill }: TrendChartsProps) {
         table={table}
         chart={
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
+            <LineChart accessibilityLayer={false} data={data} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis dataKey="label" {...AXIS} tickLine={false} />
               <YAxis allowDecimals={false} width={40} {...AXIS} tickLine={false} axisLine={false} />
-              <Tooltip cursor={{ stroke: 'var(--chart-axis)' }} />
+              <Tooltip cursor={{ stroke: 'var(--chart-axis)' }} content={<DayTooltip keys={['openAtEnd']} />} />
               <Line dataKey="openAtEnd" name="Open at end of day" stroke="var(--chart-1)" strokeWidth={2} dot={{ r: 3, fill: 'var(--chart-1)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
               {hasPartial ? (
                 <Line

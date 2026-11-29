@@ -10,7 +10,7 @@ const CONTROL = /\p{Cc}/gu
 export function filenameFrom(disposition: string | null, fallback: string, extension = '.csv'): string {
   let name: string | null = null
   if (disposition) {
-    const star = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(disposition)
+    const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(disposition)
     if (star?.[1]) {
       try {
         name = decodeURIComponent(star[1].trim())
@@ -19,7 +19,7 @@ export function filenameFrom(disposition: string | null, fallback: string, exten
       }
     }
     if (!name) {
-      const plain = /filename\s*=\s*"([^"]*)"|filename\s*=\s*([^;]+)/.exec(disposition)
+      const plain = /filename\s*=\s*"([^"]*)"|filename\s*=\s*([^;]+)/i.exec(disposition)
       name = (plain?.[1] ?? plain?.[2] ?? '').trim() || null
     }
   }
@@ -39,5 +39,5 @@ export function saveFile(blob: Blob, filename: string): void {
   link.click()
   link.remove()
   // revoke after the click has been handled
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }

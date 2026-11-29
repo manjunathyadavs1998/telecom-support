@@ -53,6 +53,7 @@ function groups(cells: readonly DistributionCell[], categories: readonly ReportC
     group.created += created
     group.openNow += open
   }
+  for (const group of byTop.values()) group.leaves.sort((a, b) => Number(a.inactive) - Number(b.inactive))
   return [...byTop.values()]
 }
 
@@ -64,7 +65,7 @@ function groups(cells: readonly DistributionCell[], categories: readonly ReportC
 export function DistributionChart({ distribution, categories, state, drill }: DistributionChartProps) {
   const navigate = useNavigate()
   const tops = distribution ? groups(distribution.cells, categories) : []
-  const severities = REPORT_SEVERITIES.filter((s) => distribution?.cells.some((c) => c.severity === s))
+  const severities = REPORT_SEVERITIES
   const data = tops.map((g) => ({ code: g.code, name: g.name, ...g.bySeverity }))
   const biggest = tops.reduce<Group | undefined>((best, g) => (g.created > (best?.created ?? 0) ? g : best), undefined)
   const total = Number(distribution?.totalCreated ?? 0)
@@ -154,7 +155,7 @@ export function DistributionChart({ distribution, categories, state, drill }: Di
       table={table}
       chart={
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} layout="vertical" margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+          <BarChart accessibilityLayer={false} data={data} layout="vertical" margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
             <CartesianGrid stroke="var(--chart-grid)" horizontal={false} />
             <XAxis type="number" allowDecimals={false} stroke="var(--chart-axis)" fontSize={12} tick={{ fill: 'var(--muted-foreground)' }} />
             <YAxis type="category" dataKey="name" width={150} stroke="var(--chart-axis)" fontSize={12} tick={{ fill: 'var(--muted-foreground)' }} tickLine={false} />

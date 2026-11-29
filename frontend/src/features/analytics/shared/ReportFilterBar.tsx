@@ -49,7 +49,7 @@ export function ReportFilterBar({ kind, params, setFilters, categories, metricCh
   const [status, setStatus] = useState<readonly CaseStatus[]>(params.status)
   const [category, setCategory] = useState(params.category ?? ANY)
   const [caseType, setCaseType] = useState<string>(params.caseType ?? ANY)
-  const [metric, setMetric] = useState<string>(params.metric ?? ANY)
+  const [metric, setMetric] = useState<string>(params.metric && params.metric !== 'CREATED' ? params.metric : ANY)
 
   // Keep the drafts in step when the URL changes elsewhere (chips, drill-down links, Back).
   const [synced, setSynced] = useState(params)
@@ -59,7 +59,7 @@ export function ReportFilterBar({ kind, params, setFilters, categories, metricCh
     setStatus(params.status)
     setCategory(params.category ?? ANY)
     setCaseType(params.caseType ?? ANY)
-    setMetric(params.metric ?? ANY)
+    setMetric(params.metric && params.metric !== 'CREATED' ? params.metric : ANY)
   }
 
   const base = current(params)

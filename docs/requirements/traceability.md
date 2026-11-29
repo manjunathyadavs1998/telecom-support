@@ -134,7 +134,7 @@ Design: `04-outbound/backend.md` (+ `openapi.yaml`), status **Approved** (2026-1
 
 ## Slice 05 — Business analytics and audit/export
 
-Design: `05-business/backend.md` (+ `openapi.yaml`), status **Approved** rev 2 (2026-11-29; erratum E1 backlog index). Backend **built** on `slice/05-business-be` (B1–B9, 2026-11-29); frontend **built** on `slice/05-business-fe` (F1–F9, 2026-11-29, `frontend.md` rev 1); tests deferred (test-plan §3.5). Frontend design `05-business/frontend.md` **Draft — Proposed** (2026-11-29, branch `design/05-business-fe`); FE rows read `FE Built` until approved.
+Design: `05-business/backend.md` (+ `openapi.yaml`), status **Approved** rev 2 (2026-11-29; erratum E1 backlog index). Backend **built** on `slice/05-business-be` (B1–B9, 2026-11-29); frontend **built** on `slice/05-business-fe` (F1–F9, 2026-11-29, `frontend.md` rev 1); tests deferred (test-plan §3.5). Frontend design `05-business/frontend.md` **Approved** rev 1 (2026-11-29, #36); FE rows read `FE Built`.
 
 | BRD ID | Requirement (short) | Design | Code | Tests | Status |
 |---|---|---|---|---|---|

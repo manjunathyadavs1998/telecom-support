@@ -48,8 +48,12 @@ export function AnalyticsPage() {
   const anyFilter = !!params.category || params.severity.length > 0 || !!params.caseType
 
   const refresh = async () => {
-    await Promise.all([summary.refetch(), trend.refetch(), distribution.refetch()])
-    setAnnouncement(`Updated ${formatDateTime(new Date().toISOString())}`)
+    const results = await Promise.all([summary.refetch(), trend.refetch(), distribution.refetch()])
+    setAnnouncement(
+      results.every((r) => r.isSuccess)
+        ? `Updated ${formatDateTime(new Date().toISOString())}`
+        : "Couldn't refresh every panel. Try again.",
+    )
   }
 
   const empty = meta?.empty ? (
@@ -70,6 +74,8 @@ export function AnalyticsPage() {
   const panelState = (query: { isPending: boolean; isError: boolean; error: ApiError | null; refetch: () => unknown }, label: string) =>
     query.error && !(query.error instanceof ApiError && query.error.status === 400) ? (
       <SectionErrorState title={`We couldn't load ${label}`} error={query.error} onRetry={() => void query.refetch()} />
+    ) : query.error ? (
+      <EmptyState icon={<ChartColumn className="size-8" />} title="These filters can't be shown" description="Change or clear the filters above." />
     ) : query.isPending ? (
       <LoadingState label={`Loading ${label}`} />
     ) : (
@@ -113,8 +119,10 @@ export function AnalyticsPage() {
       <section aria-label="Case counts" className="flex flex-col gap-2">
         {summary.data ? (
           <MetricTiles summary={summary.data} drill={(metric, count) => drill({ kind: 'tile', metric, count })} />
-        ) : summary.isError && !filterError ? (
+        ) : summary.error && !filterError ? (
           <SectionErrorState title="We couldn't load the counts" error={summary.error} onRetry={() => void summary.refetch()} />
+        ) : summary.error ? (
+          <p className="text-sm text-muted-foreground">No counts for these filters.</p>
         ) : (
           <LoadingState label="Loading counts" />
         )}

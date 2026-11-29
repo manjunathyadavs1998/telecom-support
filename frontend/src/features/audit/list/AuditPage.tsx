@@ -74,7 +74,6 @@ export function AuditPage() {
         params={params}
         setFilters={setFilters}
         categories={categories.data ?? []}
-        metricChipPrefix="From the dashboard: "
       />
       {invalidNotice ? (
         <Alert asChild>
@@ -124,6 +123,16 @@ export function AuditPage() {
 
       {error && !filterError ? (
         <ErrorState title="We couldn't load the cases" error={error} onRetry={() => void query.refetch()} />
+      ) : !data && filterError ? (
+        <EmptyState
+          icon={<Inbox className="size-8" />}
+          title="These filters can't be shown"
+          action={
+            <Button variant="outline" onClick={() => setFilters(emptyFilters('audit'))}>
+              Clear all
+            </Button>
+          }
+        />
       ) : !data ? (
         <LoadingState label="Loading cases" />
       ) : data.totalItems === 0 && params.page === 1 ? (
@@ -140,7 +149,19 @@ export function AuditPage() {
         />
       ) : (
         <div className="flex flex-col gap-4">
-          {data.items.length > 0 ? <AuditTable rows={data.items} busy={query.isPlaceholderData} from={from} showCustomer={showCustomer} /> : null}
+          {data.items.length > 0 ? (
+            <AuditTable rows={data.items} busy={query.isPlaceholderData} from={from} showCustomer={showCustomer} />
+          ) : (
+            <EmptyState
+              icon={<Inbox className="size-8" />}
+              title="This page is past the end of the list"
+              action={
+                <Button variant="outline" onClick={() => setPage(1)}>
+                  Go to page 1
+                </Button>
+              }
+            />
+          )}
           <Pagination page={params.page} totalPages={data.totalPages} totalItems={data.totalItems} size={LIST_PAGE_SIZE} onPage={setPage} />
         </div>
       )}

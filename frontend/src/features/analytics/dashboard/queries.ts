@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api, apiClient } from '@/services/api/client'
 import type { ApiError } from '@/services/api/errors'
 import type { CaseDistribution, CaseMetricsSummary, CaseTrend, ReportCategory } from '@/types/api'
@@ -26,6 +26,7 @@ export function useCaseSummary(params: ReportParams) {
     queryKey: analyticsKeys.summary(q),
     queryFn: () => api.call(apiClient.GET('/api/v1/analytics/case-summary', { params: { query: q } })),
     staleTime: ANALYTICS_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -36,6 +37,7 @@ export function useCaseTrend(params: ReportParams) {
     queryKey: analyticsKeys.trend(q),
     queryFn: () => api.call(apiClient.GET('/api/v1/analytics/case-trend', { params: { query: q } })),
     staleTime: ANALYTICS_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -46,6 +48,7 @@ export function useCaseDistribution(params: ReportParams) {
     queryKey: analyticsKeys.distribution(q),
     queryFn: () => api.call(apiClient.GET('/api/v1/analytics/case-distribution', { params: { query: q } })),
     staleTime: ANALYTICS_STALE_TIME_MS,
+    placeholderData: keepPreviousData,
   })
 }
 

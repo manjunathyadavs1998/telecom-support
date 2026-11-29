@@ -1,6 +1,4 @@
 import { ArrowLeft, TriangleAlert } from 'lucide-react'
-import { useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 import { StatusBadge } from '@/components/data/StatusBadge'
 import { Panel } from '@/components/layout/Panel'
@@ -14,7 +12,7 @@ import { ForbiddenPage } from '@/pages/ForbiddenPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ApiError } from '@/services/api/errors'
 import type { ReportCaseRow } from '@/types/api'
-import { reportKeys, useReportCaseHistory } from '../list/queries'
+import { useReportCaseHistory } from '../list/queries'
 import { HistoryList } from './HistoryList'
 
 const time = (iso: string | null | undefined) => (iso ? formatDateTime(iso) : '—')
@@ -51,19 +49,14 @@ function Lifecycle({ row }: { row: ReportCaseRow }) {
 
 /**
  * Case history `/audit/cases/:reference` (05-business/frontend.md §3.4; BUS-03.2, BR-03, BR-04): the lifecycle panel and the
- * merged activity + audit history (no notes). A 404 drops the cached entry and shows "was not found" with the back link.
+ * merged activity + audit history (no notes). A 404 shows "was not found" with the back link (not retried; an active query is never removed, 04 review H1).
  */
 export function CaseHistoryPage() {
   const { reference = '' } = useParams()
   const location = useLocation()
-  const queryClient = useQueryClient()
   const back = (location.state as { from?: string } | null)?.from ?? '/audit'
   const query = useReportCaseHistory(reference)
   const notFound = query.error instanceof ApiError && query.error.status === 404
-
-  useEffect(() => {
-    if (notFound) queryClient.removeQueries({ queryKey: reportKeys.case(reference) })
-  }, [notFound, queryClient, reference])
 
   if (!reference) return <NotFoundPage />
   if (query.error instanceof ApiError && query.error.status === 403) return <ForbiddenPage />

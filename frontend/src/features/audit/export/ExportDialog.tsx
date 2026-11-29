@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { statusLabel } from '@/components/data/statusLabel'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { toExportBody, type ReportParams } from '@/features/analytics/shared/useReportParams'
+import { caseTypeText } from '@/lib/outboundText'
 import { metricWhichText, periodText } from '@/lib/reportText'
 import { useSubmitGuard } from '@/services/api/idempotency'
 import { ApiError, GENERIC_ERROR_MESSAGE } from '@/services/api/errors'
@@ -54,7 +56,7 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
   const id = useId()
   const [step, setStep] = useState<Step>('options')
   const [includePii, setIncludePii] = useState(false)
-  const [problem, setProblem] = useState<string | null>(null)
+  const [problem, setProblem] = useState<{ text: string; correlationId: string | null } | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const abort = useRef<AbortController | null>(null)
   const guard = useSubmitGuard()
@@ -91,10 +93,11 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
   }
 
   async function run() {
-    const controller = new AbortController()
-    abort.current = controller
     setProblem(null)
     await guard.run(async () => {
+      // created inside the guard, so a second click never replaces the running request's controller (review M5)
+      const controller = new AbortController()
+      abort.current = controller
       try {
         const filename = await exportCases.mutateAsync({
           body: toExportBody(params, canExportPii && includePii),
@@ -112,7 +115,7 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
           onRateLimited(until)
           setProblem(null)
         } else {
-          setProblem(problemText(apiError, includePii))
+          setProblem({ text: problemText(apiError, includePii), correlationId: apiError.correlationId })
         }
         setStep('options')
       }
@@ -120,7 +123,16 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
   }
 
   const running = guard.busy
-  const filterSummary = `${metricWhichText(page.filters.metric)}, ${periodText(page.filters)} (IST)`
+  const f = page.filters
+  const filterSummary = [
+    `${metricWhichText(f.metric)}, ${periodText(f)} (IST)`,
+    f.categoryCode ? `category ${f.categoryCode}` : null,
+    f.severity?.length ? `severity ${f.severity.map((s) => statusLabel({ kind: 'severity', value: s })).join(', ')}` : null,
+    f.caseType ? `type ${caseTypeText(f.caseType)}` : null,
+    f.status?.length ? `status ${f.status.map((s) => statusLabel({ kind: 'caseInternal', value: s })).join(', ')}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const rows = page.totalItems.toLocaleString('en-IN')
 
   return (
@@ -149,21 +161,27 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
           </div>
         ) : null}
 
-        <div aria-live="polite">
-          {blocked ? (
-            <Alert variant="destructive" className="block">
-              Export limit reached. Try again in {countdown(blockedMs)}.
-            </Alert>
-          ) : problem ? (
-            <Alert variant="destructive" className="block">
-              {problem}
-            </Alert>
-          ) : null}
-        </div>
+        {/* announced once; the ticking countdown is not a live region (review) */}
+        <p aria-live="polite" className="sr-only">
+          {blocked ? 'Export limit reached.' : (problem?.text ?? '')}
+        </p>
+        {blocked ? (
+          <Alert variant="destructive" className="block">
+            Export limit reached. Try again in {countdown(blockedMs)}.
+          </Alert>
+        ) : problem ? (
+          <Alert variant="destructive" className="block">
+            <p>{problem.text}</p>
+            {problem.correlationId ? <p className="mt-1 text-xs">Reference: {problem.correlationId}</p> : null}
+          </Alert>
+        ) : null}
 
         <DialogFooter>
           {step === 'confirm' ? (
             <>
+              <Button type="button" variant="outline" onClick={() => close(false)}>
+                Cancel
+              </Button>
               <Button type="button" variant="outline" onClick={() => setStep('options')} disabled={running}>
                 Back
               </Button>

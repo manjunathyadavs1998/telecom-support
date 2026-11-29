@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { toQuery, type ReportParams } from '@/features/analytics/shared/useReportParams'
 import { api, apiClient } from '@/services/api/client'
-import { ApiError } from '@/services/api/errors'
+import type { ApiError } from '@/services/api/errors'
 import type { ReportCaseHistory, ReportCasePage } from '@/types/api'
 
 /** A5 30 s, A6 always fresh; neither refetches on focus: each load by a `.pii` holder writes an audit row (§3.3, OQ 5). */
@@ -27,13 +27,12 @@ export function useReportCases(params: ReportParams) {
   })
 }
 
-/** A6 (BUS-03.2, BR-03): one case's lifecycle and history. A 404 is not retried. */
+/** A6 (BUS-03.2, BR-03): one case's lifecycle and history (global retry rule: a 404 is not retried). */
 export function useReportCaseHistory(reference: string) {
   return useQuery<ReportCaseHistory, ApiError>({
     queryKey: reportKeys.case(reference),
     queryFn: () => api.call(apiClient.GET('/api/v1/reports/cases/{reference}', { params: { path: { reference } } })),
     staleTime: 0,
     refetchOnWindowFocus: false,
-    retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 2,
   })
 }

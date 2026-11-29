@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import { OWN_FORBIDDEN_HANDLING } from '@/app/queryClient'
 import { filenameFrom, saveFile } from '@/lib/download'
 import { CORRELATION_HEADER, apiClient } from '@/services/api/client'
 import { ApiError, toApiError } from '@/services/api/errors'
@@ -14,6 +15,7 @@ export type ExportInput = { body: CaseExportRequest; signal: AbortSignal; fallba
 export function useExportCases() {
   return useMutation<string, ApiError, ExportInput>({
     retry: false,
+    meta: OWN_FORBIDDEN_HANDLING,
     mutationFn: async ({ body, signal, fallbackName }) => {
       const { data, error, response } = await apiClient.POST('/api/v1/reports/case-exports', { body, parseAs: 'blob', signal })
       if (!response.ok) throw toApiError(response, error)
