@@ -98,7 +98,8 @@ class ArchitectureTest {
             "servicecase", Set.of("customer", "identity"),
             "payment", Set.of("customer"),
             "reactivation", Set.of("customer", "notification", "identity"),
-            "notification", Set.of());
+            "notification", Set.of(),
+            "analytics", Set.of("servicecase", "identity"));
 
     @Test
     void featureModulesUseOnlyTheListedEdges() {
