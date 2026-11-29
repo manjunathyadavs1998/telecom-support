@@ -1,0 +1,151 @@
+openapi: 3.1.0
+info:
+  title: Telecom Customer Support API — 06 Production readiness
+  version: 0.6.0
+  description: |
+    Status: Draft — **Proposed** (awaiting approval, with backend.md). Contract-first spec for slice 06 (see backend.md §5 C1).
+    Only one endpoint: the frontend error and web-vitals intake (NFR-OBS; 01 frontend OQ 8, OQ 10).
+    Probes (`/livez`, `/readyz`), the management port (health, info, prometheus), security headers and profiles are
+    configuration, not API, and are intentionally not described here.
+    Auth (session cookie, CSRF header) and the shared components (ProblemDetail, FieldViolation, CorrelationId, XsrfToken,
+    Problem, TooManyRequests) are copied verbatim from 01-foundation/openapi.yaml, so this file generates types on its own.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+security:
+  - session: []
+tags:
+  - name: Telemetry
+    description: Frontend runtime errors and web-vitals (NFR-OBS); nothing is stored in the database
+paths:
+  /api/v1/client-events:
+    post:
+      tags: [Telemetry]
+      operationId: postClientEvents
+      summary: Report frontend errors and web-vitals for the signed-in user
+      description: |
+        Any authenticated user (isAuthenticated(), as /auth/me). C1, backend.md §5. ERROR events become one WARN log line each,
+        WEB_VITAL events feed the `app.client.web_vitals{name}` metric. At most 60 events per user per minute (429).
+        Not idempotent: telemetry only. `message` must never contain personal data or text typed by the user.
+      parameters:
+        - $ref: '#/components/parameters/XsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ClientEventBatch' }
+      responses:
+        '202':
+          description: Accepted (no body)
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: SESSION
+  headers:
+    CorrelationId:
+      description: Request correlation id (echoed if valid, otherwise generated)
+      schema: { type: string, pattern: '^[A-Za-z0-9-]{1,64}$' }
+    RetryAfter:
+      description: Seconds until the caller may retry
+      schema: { type: integer, minimum: 1 }
+  parameters:
+    XsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      required: true
+      description: Current value of the XSRF-TOKEN cookie, read by the SPA before each mutating request (no masking)
+      schema: { type: string }
+  responses:
+    Problem:
+      description: Error (RFC 7807), see 00-overview.md §4
+      headers:
+        X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+    TooManyRequests:
+      description: Rate limited (type too-many-requests), see backend.md §3.1
+      headers:
+        X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ProblemDetail' }
+  schemas:
+    ClientEventBatch:
+      type: object
+      required: [events]
+      description: Unknown fields are ignored (Jackson default).
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ClientEvent' }
+    ClientEvent:
+      type: object
+      required: [type, name, route, occurredAt]
+      properties:
+        type:
+          type: string
+          enum: [ERROR, WEB_VITAL]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: 'WEB_VITAL: one of LCP, INP, CLS, FCP, TTFB (else 400). ERROR: error class name, e.g. TypeError'
+          examples: [LCP]
+        route:
+          type: string
+          pattern: '^/[A-Za-z0-9/:_-]{0,120}$'
+          description: SPA route pattern without query string, e.g. /customer/payments/:reference
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          pattern: '^[A-Za-z0-9-]{1,64}$'
+          description: X-Correlation-Id of the failed API call, when the error came from one
+        message:
+          type: string
+          maxLength: 500
+          description: Error message without personal data (ERROR only)
+        value:
+          type: number
+          minimum: 0
+          description: Metric value in ms (CLS unitless) (WEB_VITAL only)
+        rating:
+          type: string
+          enum: [good, needs-improvement, poor]
+    FieldViolation:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+    ProblemDetail:
+      type: object
+      required: [type, title, status, correlationId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        correlationId: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldViolation' }

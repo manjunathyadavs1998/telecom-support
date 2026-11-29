@@ -8,8 +8,8 @@
 | Built | ☑ branch `slice/05-business-be` (B1–B9, 2026-11-29) | ☑ branch `slice/05-business-fe` (F1–F9, 2026-11-29) |
 | Checks green | ☑ `check-backend.sh -o` PASS 2026-11-29 after review fixes: 611 tests, 0 failed | ☑ `check-frontend.sh typecheck lint build gen:api:check` PASS 2026-11-29 |
 | Review clean (no open High) | ☑ `review.md` 2026-11-29: 1 High, 2 Medium, 9 Low → 9 fixed, 3 accepted (#5, #8, #10) | ☑ `review-frontend.md` 2026-11-29: 0 High, 5 Medium, 13 Low → all 18 resolved (17 fixed, #9 changed) |
-| PR | ☑ #35 | ☐ #… |
-| Merged (by user) | ☑ 2026-11-29 (`5681847`) | ☐ |
+| PR | ☑ #35 | ☑ #37 |
+| Merged (by user) | ☑ 2026-11-29 (`5681847`) | ☑ 2026-11-29 (merge commit `9e66fec`) |
 
 ## Tasks — backend (refs are `backend.md` sections / rules / endpoints)
 
@@ -52,6 +52,6 @@ after the user approves `frontend.md`; branch `slice/05-business-fe` from fresh 
 | F9 | Accessibility/responsive pass, docs | `docs/testing/test-plan.md` (§3.5 FE rows = `frontend.md` §7), `docs/requirements/traceability.md` (05 FE Built), this file | §3 intro, §7 | XC-03, XC-08, NFR-A11Y | keyboard-only walk of both pages, dialog focus trap/return, live-region announcements, cards below `md`; checks green; traceability + test-plan updated | ☑ 2026-11-29: test-plan §3.5 FE rows; traceability 05 `FE Built`; checks green. Keyboard / 3-viewport walk with the user |
 
 ## Handoff (rewrite after every task, ≤ 5 lines)
-- Done: backend merged (#35); frontend F1–F9 built on `slice/05-business-fe` 2026-11-29, checks green, dev JAR rebuilt with it.
-- Next: user browser walk (BUS001, AUD001, OUT003); reviewer pass → `review-frontend.md` → frontend PR (user merges).
+- Done: slice 05 COMPLETE — backend merged (#35, `5681847`), frontend merged (#37, `9e66fec`), both by the user 2026-11-29.
+- Next: slice 06 production readiness, see `docs/slices/06-prod/status.md`.
 - Blockers / open questions: none; tests deferred (user, 2026-11-27; test-plan §3.5).

@@ -152,3 +152,27 @@ Design: `05-business/backend.md` (+ `openapi.yaml`), status **Approved** rev 2 (
 | NFR-PRIV | Minimise and mask PII; log sensitive access | R3, R6 (masked MSISDN), R7 (free text gated), R8 `REPORT_PII_VIEWED`, §3.1 columns · FE: frontend.md §3.3 masked contact, no focus refetch (OQ 5), §3.4 free-text label | `analytics/*`, `servicecase/CaseReporting`, `CaseReportRepository`, `audit/AuditService.forEntity`, `V12__analytics.sql` | deferred (§3.5) | Built · FE Built |
 | NFR-SEC | CSV injection, CSRF on export, rate limits | §3.1 Injection, Rate / concurrency | `analytics/*`, `servicecase/CaseReporting`, `CaseReportRepository`, `audit/AuditService.forEntity`, `V12__analytics.sql` | deferred (§3.5) | Built |
 | NFR-MAINT | Module boundaries | §1 new `analytics` module, edges `analytics → servicecase`, `analytics → identity` | `analytics/*`, `servicecase/CaseReporting`, `CaseReportRepository`, `audit/AuditService.forEntity`, `V12__analytics.sql` | deferred (§3.5) | Built |
+
+## Slice 06 — Production readiness
+
+Design: `06-prod/backend.md` (+ `openapi.yaml`, endpoint C1 only), rev 1 (2026-11-29, branch `design/06-prod`; user's OQ answers applied: single instance,
+test deferral lifted in 06, providers in 06b). Approved by the user 2026-11-29; rows `Designed`. Section refs are to `06-prod/backend.md`. Frontend (a11y sweep, LCP/bundle budgets, web-vitals
+client) is listed in §11 for a later `06-prod/frontend.md`. Real IdP/MFA, SMS, payment and provisioning adapters: sub-slice 06b (OQ 4).
+
+| BRD ID | Requirement (short) | Design | Code | Tests | Status |
+|---|---|---|---|---|---|
+| §15 phase 6 | Security, performance, accessibility, integration testing; sign-offs | §1, §9, §10 OQ 3/4; test-plan §5.3 gate | | | Designed |
+| NFR-SEC | Hardened profiles, secrets, headers/CSP/HSTS, cookie/session review, single-instance limits, scans | P1–P6, §9.1 | | | Designed |
+| NFR-PERF | P95 ≤ 500 ms reads (incl. 05 A1–A6 at 1 M cases), load test, slow-query review | §9.1 evidence row, P12 (04 #8) | | | Designed |
+| NFR-AVAIL | Readiness probes, port metrics/alerts, graceful shutdown, prod refuses mock-only ports | P2, P7, P11, §6.1, §8 | | | Designed |
+| NFR-OBS | JSON logs with correlation id, Prometheus metrics, alerts, frontend error/web-vitals intake | P7, P8, §6.1, C1 | | | Designed |
+| NFR-REL | One instance per environment (P6), backward-compatible migrations, backup/restore, session purge runbook | P5, P6, P9–P11 | | | Designed |
+| NFR-PRIV | No PII in logs/metrics/client events, retention (OQ 6) | P8, C1, §6.1, OQ 6 | | | Designed |
+| NFR-MAINT | New `common.messaging`, `common.metrics`; CI pipeline; image | §6, B11–B12 (status.md) | | | Designed |
+| NFR-INTEG | Migration safety, Flyway user separation | P9 | | | Designed |
+| §14 #12 | Email channel (Mailpit in dev), SMS stub | §6, §8 (closes 02 OQ 11, 03 OQ 9, 04 OQ 8) | | | Designed |
+| §11 | Identity provider, payment gateway, provisioning, notification integrations | §8 (email in 06; others 06b, OQ 4) | | | Designed |
+| §12 | Retention schedules; legal/compliance sign-off before production | OQ 6; §1 Out (process) | | | Designed |
+| OUT-06.1 | Bookmark delete leaks no existence (04 review #5, erratum E1) | P12 | | | Designed |
+| XC-09 | Critical workflows have automated tests and QA evidence before release; deferred 03–05 tests written | §9.2, OQ 3 (deferral lifted); CI (B12) | | | Designed |
+| NFR-A11Y / XC-08 | Full accessibility sweep at 3 viewports | §11 (frontend input) | | | Proposed (FE design pending) |
