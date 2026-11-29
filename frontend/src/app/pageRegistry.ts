@@ -29,6 +29,9 @@ export const PAGE_REGISTRY: Readonly<Partial<Record<string, LazyPage>>> = {
   'outbound-queue': () => import('@/features/outbound/queue/QueuePage'),
   'outbound-case': () => import('@/features/outbound/case/CaseDetailPage'),
   'outbound-bookmarks': () => import('@/features/outbound/bookmarks/BookmarksPage'),
+  analytics: () => import('@/features/analytics/dashboard/AnalyticsPage'),
+  audit: () => import('@/features/audit/list/AuditPage'),
+  'audit-case': () => import('@/features/audit/history/CaseHistoryPage'),
 }
 
 /**

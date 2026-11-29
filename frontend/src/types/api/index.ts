@@ -3,9 +3,10 @@ import type { components, paths as paths01 } from './01-foundation'
 import type { components as components02, paths as paths02 } from './02-customer'
 import type { components as components03, paths as paths03 } from './03-inbound'
 import type { components as components04, paths as paths04 } from './04-outbound'
+import type { components as components05, paths as paths05 } from './05-business'
 
 // 02-customer/frontend.md §7: one client over every slice's paths (03-inbound/frontend.md §4 adds the agent paths).
-export type paths = paths01 & paths02 & paths03 & paths04
+export type paths = paths01 & paths02 & paths03 & paths04 & paths05
 export type Me = components['schemas']['Me']
 export type Permission = components['schemas']['Permission']
 export type ProblemDetail = components['schemas']['ProblemDetail']
@@ -104,3 +105,25 @@ export type Bookmark = S04['Bookmark']
 export type BookmarkPage = S04['BookmarkPage']
 /** 409 / 422 problem with a machine-readable {@code reason} (04 backend §5). */
 export type CaseProblem = S04['CaseProblem']
+// Slice 05 (05-business/openapi.yaml). Severity, CaseStatus, CaseChannel, PublicCaseStatus and the other shared schemas keep
+// their 02/03/04 names (05-business/frontend.md §4 Types).
+type S05 = components05['schemas']
+export type CaseType = S05['CaseType']
+export type ReportPeriodKind = S05['ReportPeriodKind']
+export type CaseMetric = S05['CaseMetric']
+export type ReportScope = S05['ReportScope']
+export type ReportFilters = S05['ReportFilters']
+export type Completeness = S05['Completeness']
+export type ReportMeta = S05['ReportMeta']
+export type CaseMetricsSummary = S05['CaseMetricsSummary']
+export type TrendBucket = S05['TrendBucket']
+export type CaseTrend = S05['CaseTrend']
+export type DistributionCell = S05['DistributionCell']
+export type CaseDistribution = S05['CaseDistribution']
+export type ReportCategory = S05['ReportCategory']
+export type ReportCaseRow = S05['ReportCaseRow']
+export type ReportCasePage = S05['ReportCasePage']
+export type CaseHistoryEntry = S05['CaseHistoryEntry']
+export type ReportCaseHistory = S05['ReportCaseHistory']
+export type CaseExportRequest = S05['CaseExportRequest']
+export type ReportProblem = S05['ReportProblem']
