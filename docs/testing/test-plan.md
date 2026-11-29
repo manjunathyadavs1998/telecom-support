@@ -210,15 +210,18 @@ Checks that apply to **every** slice are listed once; slices refer to them as CM
 | FE (built, `slice/04-outbound-fe`, design `04-outbound/frontend.md` §7) | `outboundRoutes.test` (CUSTOMER/IN001/BUS001 Forbidden, no API call; `PAY-…` NotFound); `queueParams.test` (URL ⇄ filters, invalid dropped + notice, tile shortcuts, Clear all, MSISDN never in URL/key); `queuePage.test` (tiles, totals + window, 400 keeps last page, claim 200/409 notice survives refetch); `caseDetail.test` (masked vs full number, actions only from `allowedActions`, 404 drops cache, mark-seen once); `statusDialog.test` (remarks rules, closure options, confirm step, 409 keeps input); `reassignDialog.test`, `noteComposer.test` (double click → one POST, key kept on 409/403); `bookmarks.test`; e2e `outbound.spec` (two agents claim, resolve → close, reassign, bookmark changed → seen). Also update `navConfig.test.ts` for the 04 children | untested | P0 |
 | FE / E2E | Queue at 3 viewports; filters in URL; claim-conflict toast; status dialog confirm (XC-06); keyboard-only triage | F, E, A | P1 |
 
-### 3.5 Slice 05 Business operations (BUS-01..03; no design yet)
+### 3.5 Slice 05 Business operations (BE built on `slice/05-business-be`, design `05-business/backend.md` rev 2 §9; ITs deferred, manual API checks in `docs/slices/05-business/status.md`)
 
 | Area | Scenarios | Level | Pri |
 |---|---|---|---|
-| Authz | `analytics.read` and report/export permissions; analyst vs auditor; outbound sees operational view only; customer/inbound 403 | I (CM-1) | P0 |
-| Aggregates | Daily counts and category x severity equal SQL ground truth on a seeded set; Asia/Kolkata midnight boundaries; empty day; no PII in payloads | I | P1 |
-| Audit view | Filters date/category/status; lifecycle timestamps and audit history only per permission (BUS-03.2) | I | P0 |
-| Export | Only authorized fields per role (BUS-03.3); CSV injection (`=`, `+`, `-`, `@` prefixes); row/date cap; streaming memory bound; export audited with actor, time, filter, type (BUS-03.4) | I, S, P | P0 |
-| Performance | Aggregations P95 <= 500 ms on 1M cases; `EXPLAIN` shows indexes | P, D | P1 |
+| Authz (`ReportAuthzIT`) | A1–A7 forbidden-role matrix: anonymous 401 (A7 403 via CSRF), customer / IN001 403 on all, OUT001 200 A1–A4 and 403 A5–A7, BUS001 200 (A7 without PII), `includePii` without `reports.export.pii` 403 + `ACCESS_DENIED`, A7 without CSRF 403 | I (CM-1) | P0 |
+| Period (`ReportPeriodTest`) | presets, CUSTOM defaults (to-only, both omitted), from > to, > 366 days, future `to`, preset + dates → 400; IST midnight edges; transition guard | U | P0 |
+| Metrics (`CaseMetricsIT`) | M1–M6 equal hand-counted ground truth on `R__test_users_05_business.sql`; reopened case (OQ 3); top-level category expansion; severity / caseType filters; QUEUE vs ORGANISATION scope | I | P0 |
+| Trend (`CaseTrendIT`) | zero-filled buckets; 23:50 vs 00:10 IST on different days; `openAtEnd` = M4 at each day end, last = A1 `open`; today partial; `BEFORE_FIRST_CASE` + `empty` | I | P1 |
+| Distribution (`CaseDistributionIT`) | every active leaf × severity incl. zeros in A4 order; category filter narrows cells; no reference / name / MSISDN in payload | I | P1 |
+| Audit view (`CaseReportIT`) | A5 `metric` drill-down totals equal tiles; sort whitelist 400; masked MSISDN; customer fields + `REPORT_PII_VIEWED` only with `reports.export.pii`; A6 activity + audit entries, no NOTE text, `reason` / `remarks` only with PII, unknown reference 404 | I | P0 |
+| Export (`CaseExportIT`, `CsvWriterTest`) | BOM, CRLF, header, IST times; rows = A5 `totalItems`; PII columns only with `includePii`; CSV injection prefixes (`=`, `+`, `-`, `@`, TAB, CR) and quoting; `max-rows` → 422 `export_too_large` + `REPORT_EXPORT_FAILED` `too_large`; 11th per hour / 3rd concurrent → 429 `Retry-After` + `rate_limited`; `REPORT_EXPORTED` before the first byte; stream error → `stream_error`; keyset pages consistent with the count snapshot | U, I | P0 |
+| Performance | A1–A6 P95 ≤ 500 ms at 1 M cases; `EXPLAIN` uses `ix_cases_report` (M1, D1), `ix_cases_backlog` (M4–M6, baseline; erratum E1), `ix_cases_status_resolved` (M2), `ix_cases_closed` (M3) — no full scan at volume | P, D | P1 |
 | FE | Charts with accessible table alternative, empty state, contrast, 3 viewports | F, A | P2 |
 
 ### 3.6 Slice 06 Production readiness (no design yet)

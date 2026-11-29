@@ -1,6 +1,6 @@
 # 00 — System overview and cross-cutting conventions
 
-- Status: **Approved** (revision 4: §1 slice 03 modules/edges, §4 `verification-required`; approved by user 2026-11-26 with `03-inbound/backend.md`) · Date: 2026-11-26
+- Status: **Approved** (revision 5: §1 slice 05 `analytics` edges; approved by user 2026-11-29 with `05-business/backend.md`; rev 4: §1 slice 03 modules/edges, §4 `verification-required`, 2026-11-26) · Date: 2026-11-29
 - Covers: BRD §2, §7, §8, §9, §11, §13, §15 · ADRs 0001–0003
 
 This document fixes the conventions that every slice design reuses. Slice designs reference it instead of repeating it.
@@ -14,6 +14,8 @@ One Spring Boot application with feature packages under `com.telecom.support`. A
 `payment → customer`, `customer → catalog`; every module may use `common` and `audit`.
 *Rev 4 (approved with 03, 2026-11-26):* adds `servicecase → identity`, `reactivation → customer`, `reactivation → notification`,
 `reactivation → identity` (identity's public `UserDirectory` only; `identity` imports no feature module); `notification` uses only `common`.
+*Rev 5 (approved with 05, 2026-11-29):* adds `analytics → servicecase` (public `CaseReporting` only) and `analytics → identity`
+(`CurrentUser`, `Permissions`, `UserDirectory`); nothing depends on `analytics`.
 
 | Module | Package | Owns (tables) | BRD | Slice |
 |---|---|---|---|---|
@@ -28,7 +30,7 @@ One Spring Boot application with feature packages under `com.telecom.support`. A
 | Payments | `payment` | invoices, payments, *rev 3:* payment_gateway_events (`PaymentGateway` port) | CUS-07/08 | 02 |
 | Reactivation | `reactivation` | reactivation_requests, *rev 4:* reactivation_policies (`ProvisioningClient` port) | INB-04 | 03 |
 | Notifications | `notification` | notifications (outbox, `NotificationSender` port) | INB-04.7, OUT-06, §14 #12 | 03–04 |
-| Analytics & reports | `analytics` | read-only queries, export log via audit | BUS-01..03 | 05 |
+| Analytics & reports | `analytics` | read-only queries, export log via audit; *rev 5:* no tables (V12 indexes on `cases` belong to `servicecase`) | BUS-01..03 | 05 |
 
 ## 2. Slice roadmap (BRD §15)
 

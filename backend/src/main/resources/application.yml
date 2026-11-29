@@ -106,6 +106,11 @@ app:
     auto-close:
       page-size: 100
       run-budget: 50s
+  reports:                        # business reports and CSV export (05 backend §3.1)
+    export:
+      max-rows: 50000             # more rows -> 422 export_too_large (OQ 6)
+      per-user-per-hour: 10       # rolling hour -> 429
+      max-concurrent: 2           # per instance -> 429
   notification:                   # customer notification outbox (03 backend R16, §6, §8)
     dispatch-cron: "*/30 * * * * *"   # NotificationDispatchJob; "-" disables it (tests only; refused in prod)
     max-attempts: 3               # the 3rd failed send makes a row FAILED (backoff 1 / 5 / 15 min)

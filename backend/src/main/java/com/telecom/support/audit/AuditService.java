@@ -6,6 +6,9 @@ import com.telecom.support.audit.AuditEvent.Outcome;
 import com.telecom.support.common.web.ClientIp;
 import com.telecom.support.common.web.CorrelationIdFilter;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -72,6 +75,31 @@ public class AuditService {
         }
         return new AuditEvent(clock.instant(), actorUserId, actorUsername, action, entityType, entityId, outcome,
                 correlationId(), clientIp(), toJson(details));
+    }
+
+    /** A stored event with its {@code details} parsed (05 backend R7); the caller whitelists the keys it shows. */
+    public record EntityEvent(Instant occurredAt, Long actorUserId, String actorUsername, String action, String outcome,
+                              Map<String, Object> details) {}
+
+    /** Events of one entity, oldest first, at most {@code limit} (05 backend R7, §6.1). */
+    @Transactional(readOnly = true)
+    public List<EntityEvent> forEntity(String entityType, String entityId, int limit) {
+        return repository.findByEntity(entityType, entityId, limit).stream()
+                .map(e -> new EntityEvent(e.occurredAt(), e.actorUserId(), e.actorUsername(), e.action(), e.outcome(),
+                        parse(e.detailsJson())))
+                .toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> parse(String json) {
+        if (json == null || json.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, LinkedHashMap.class);
+        } catch (JsonProcessingException e) {
+            return Map.of();
+        }
     }
 
     private String toJson(Map<String, ?> details) {
