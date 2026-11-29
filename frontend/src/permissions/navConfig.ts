@@ -165,7 +165,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
     brd: 'BUS-01/02',
     slice: '05',
   },
-  { id: 'audit', label: 'Audit & export', icon: ShieldCheck, path: '/audit', section: 'business', requires: ['audit.read'], brd: 'BUS-03', slice: '05' },
+  {
+    id: 'audit',
+    label: 'Audit & export',
+    icon: ShieldCheck,
+    path: '/audit',
+    section: 'business',
+    requires: ['audit.read'],
+    brd: 'BUS-03',
+    slice: '05',
+    // 05-business/frontend.md §2: case history; the reference pattern is the inbound one (SR-…).
+    children: [
+      { id: 'audit-case', path: '/audit/cases/:reference', label: (params) => params.reference ?? '', params: { reference: INBOUND_PARAM_PATTERNS.reference } },
+    ],
+  },
 ]
 
 /**

@@ -53,6 +53,19 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-fast: 150ms;
   --duration-base: 200ms;
+
+  /* charts (05-business/frontend.md §4; dataviz reference palette, validated on --surface #fffefb, light mode):
+     categorical in fixed order Created, Resolved, Closed (CVD ΔE 12.6, normal 28.1; slots 2-3 < 3:1, so every chart has
+     a legend, direct labels and a table view); sequential one hue LOW -> CRITICAL. Status tones stay reserved. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-seq-1: #84b9f3;
+  --chart-seq-2: #338ced;
+  --chart-seq-3: #1b64be;
+  --chart-seq-4: #0e3d7e;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
 }
 
 @theme inline {
