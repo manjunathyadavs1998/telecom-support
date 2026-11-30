@@ -1,4 +1,5 @@
 import { PageContainer } from '@/components/layout/PageContainer'
+import './dashboard.css'
 import { BillsCard, IdentityCard, PlanCard, PromotionBanner, QuickLinks, RecentRequestsCard } from './DashboardCards'
 
 /**
@@ -8,12 +9,12 @@ import { BillsCard, IdentityCard, PlanCard, PromotionBanner, QuickLinks, RecentR
  */
 export function DashboardPage() {
   return (
-    <PageContainer title="Home" description="Your account at a glance.">
-      <div className="grid gap-6 md:grid-cols-2">
+    <PageContainer title="Home">
+      <div className="customer-home grid min-w-0 gap-4 md:grid-cols-2">
         <IdentityCard />
-        <PromotionBanner />
-        <PlanCard />
         <QuickLinks />
+        <PlanCard />
+        <PromotionBanner />
         <RecentRequestsCard />
         <BillsCard />
       </div>

@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import { Inbox, Receipt, Smartphone, Wallet } from 'lucide-react'
+import { ChevronRight, CircleUserRound, FilePlus2, Gift, Inbox, RadioTower, Receipt, Smartphone, Wallet, type LucideIcon } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { OWN_FORBIDDEN_HANDLING } from '@/app/queryClient'
@@ -86,15 +86,20 @@ function Gated({ allOf, children }: { allOf: readonly Permission[]; children: Re
 function IdentityCardBody() {
   const query = useQuery({ ...profileQuery, meta: OWN_FORBIDDEN_HANDLING })
   return (
-    <DashboardCard title="My account" className="md:col-span-2">
+    <DashboardCard title="My account" className="home-identity md:col-span-2">
       <QueryBody query={query} loadingLabel="Loading your account" errorTitle="We couldn't load your account">
         {(profile) => (
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Name">{profile.fullName}</Field>
-            <Field label="Primary mobile">{profile.primaryMsisdn}</Field>
-            <Field label="Account ref">{profile.accountRef}</Field>
-            <Field label="Customer ref">{profile.customerRef}</Field>
-          </dl>
+          <div className="flex items-start gap-4">
+            <CircleUserRound aria-hidden="true" className="size-14 shrink-0 rounded-full bg-primary-soft p-2 text-primary" />
+            <div className="min-w-0">
+              <p className="break-words text-2xl font-semibold tracking-tight">{profile.fullName}</p>
+              <p className="mt-1 text-sm">{profile.primaryMsisdn}</p>
+              <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
+                <div className="flex gap-1"><dt>Customer ref</dt><dd>{profile.customerRef}</dd></div>
+                <div className="flex gap-1"><dt>Account ref</dt><dd>{profile.accountRef}</dd></div>
+              </dl>
+            </div>
+          </div>
         )}
       </QueryBody>
     </DashboardCard>
@@ -115,16 +120,15 @@ function PromotionBannerBody() {
   const offer = query.data?.find((promotion) => promotion.eligibleSubscriptionIds.length > 0)
   if (query.isSuccess && !offer) return null
   return (
-    <DashboardCard title="Offer for you" className="md:col-span-2">
+    <DashboardCard title="Offer for you" className={offer ? 'home-offer md:col-span-2' : 'md:col-span-2'}>
       <QueryBody query={query} loadingLabel="Loading offers" errorTitle="We couldn't load your offers">
         {() =>
           offer ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-col gap-1">
-                <p className="font-semibold text-foreground">{offer.title}</p>
-                <p className="text-foreground">{offer.shortDescription}</p>
-              </div>
-              <Button asChild variant="outline">
+            <div className="relative flex flex-col items-start gap-2 sm:pr-32">
+              <RadioTower aria-hidden="true" className="absolute right-0 top-1/2 hidden size-24 -translate-y-1/2 opacity-40 sm:block" strokeWidth={1} />
+              <p className="break-words text-2xl font-semibold tracking-tight">{offer.title}</p>
+              <p className="max-w-prose text-sm">{offer.shortDescription}</p>
+              <Button asChild className="mt-2 bg-surface text-primary hover:bg-primary-soft">
                 <Link to={`${PROMOTIONS_PATH}#${encodeURIComponent(offer.code)}`}>
                   View offer<span className="sr-only">: {offer.title}</span>
                 </Link>
@@ -165,8 +169,8 @@ function PlanCardBody() {
           }
           return (
             <dl className="grid gap-3 sm:grid-cols-2">
-              <Field label="Plan">{primary.plan.name}</Field>
-              <Field label="Price">{perMonth(primary.plan.monthlyRental)}</Field>
+              <div className="sm:col-span-2"><dt className="sr-only">Plan</dt><dd className="text-xl font-semibold">{primary.plan.name}</dd></div>
+              <div className="sm:col-span-2"><dt className="sr-only">Price</dt><dd className="font-semibold">{perMonth(primary.plan.monthlyRental)}</dd></div>
               <Field label="Number">{primary.msisdn}</Field>
               <Field label="Status">
                 <StatusBadge kind="subscription" value={primary.status} />
@@ -189,20 +193,22 @@ export function PlanCard() {
 
 /** Quick links (CUS-01.4), each one only with the permissions its page needs (frontend.md §2). */
 export function QuickLinks() {
-  const links: { to: string; label: string; allOf: Permission[] }[] = [
-    { to: CREATE_REQUEST_PATH, label: 'Create request', allOf: ['case.read', 'case.create', 'customer.profile.read'] },
-    { to: PAY_BILL_PATH, label: 'Pay now', allOf: ['payment.read', 'payment.initiate'] },
-    { to: PAYMENT_HISTORY_PATH, label: 'Payment history', allOf: ['payment.read'] },
-    { to: PROMOTIONS_PATH, label: 'Promotions', allOf: ['promotion.read'] },
+  const links: { to: string; label: string; icon: LucideIcon; allOf: Permission[] }[] = [
+    { to: CREATE_REQUEST_PATH, label: 'Create request', icon: FilePlus2, allOf: ['case.read', 'case.create', 'customer.profile.read'] },
+    { to: PAY_BILL_PATH, label: 'Pay now', icon: Wallet, allOf: ['payment.read', 'payment.initiate'] },
+    { to: PAYMENT_HISTORY_PATH, label: 'Payment history', icon: Receipt, allOf: ['payment.read'] },
+    { to: PROMOTIONS_PATH, label: 'Promotions', icon: Gift, allOf: ['promotion.read'] },
   ]
   return (
     <DashboardCard title="Quick links">
-      <ul className="flex flex-col gap-2">
+      <ul className="divide-y divide-line">
         {links.map((link) => (
           <Can key={link.to} allOf={link.allOf}>
             <li>
-              <Link className={linkClass} to={link.to}>
+              <Link className="flex min-h-11 items-center gap-3 rounded-md px-2 text-sm font-medium hover:bg-primary-soft focus-visible:outline-primary" to={link.to}>
+                <link.icon aria-hidden="true" className="size-4 text-primary" />
                 {link.label}
+                <ChevronRight aria-hidden="true" className="ml-auto size-4 text-muted-foreground" />
               </Link>
             </li>
           </Can>
@@ -223,6 +229,7 @@ function RecentRequestsBody() {
   return (
     <DashboardCard
       title="Recent requests"
+      className="md:col-span-2"
       action={
         <Link className={linkClass} to={REQUESTS_PATH}>
           View all <span className="sr-only">requests</span>
