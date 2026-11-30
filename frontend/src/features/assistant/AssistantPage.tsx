@@ -25,6 +25,7 @@ import { ApiError } from '@/services/api/errors'
 import { useSubmitGuard } from '@/services/api/idempotency'
 import { MAX_QUESTIONS_PER_CONVERSATION, questionCount, useAssistantStore } from '@/stores/assistantStore'
 import type { AssistantAnswer } from '@/types/api'
+import { AnswerCard } from './AnswerCard'
 import { Composer, useSecondsLeft } from './Composer'
 import { MessageList } from './MessageList'
 import { useAskAssistant, useAssistantSuggestions } from './queries'
@@ -33,9 +34,8 @@ import { SuggestionChips } from './SuggestionChips'
 const MOCK_MODE = import.meta.env.DEV && import.meta.env.VITE_ASSISTANT_MOCK === '1'
 const DEFAULT_RETRY_AFTER_SEC = 30
 
-/** F5 placeholder for a finished answer; F6 replaces it with `AnswerCard`. */
 function renderAnswer(answer: AssistantAnswer): ReactNode {
-  return <p className="whitespace-pre-wrap break-words rounded-xl border border-line bg-surface p-3">{answer.answerMarkdown}</p>
+  return <AnswerCard answer={answer} />
 }
 
 /**

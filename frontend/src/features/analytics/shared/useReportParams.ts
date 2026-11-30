@@ -57,7 +57,8 @@ const PAGE = /^\d+$/
 
 type Parsed = { params: ReportParams; invalid: boolean; clean: URLSearchParams }
 
-function parse(kind: ReportKind, search: URLSearchParams, today: string): Parsed {
+/** URL → validated params; invalid values are dropped. Also validates the assistant's answer links (07 frontend.md §3.2). */
+export function parse(kind: ReportKind, search: URLSearchParams, today: string): Parsed {
   let invalid = false
   const params: ReportParams = { ...emptyFilters(kind), page: 1 }
 
