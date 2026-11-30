@@ -5,6 +5,7 @@ import { api, apiClient } from '@/services/api/client'
 import { authChannel, type AuthEvent } from '@/services/api/authChannel'
 import { bootstrapCsrf } from '@/services/api/csrf'
 import { claimIdempotencyRecords, clearIdempotencyRecords } from '@/services/api/idempotency'
+import { useAssistantStore } from '@/stores/assistantStore'
 import { useInboundSessionStore } from '@/stores/inboundSessionStore'
 import { useOutboundQueueStore } from '@/stores/outboundQueueStore'
 import type { Me } from '@/types/api'
@@ -78,6 +79,8 @@ export function applySignedIn(client: QueryClient, me: Me): void {
  */
 export function applySignedOut(client: QueryClient): void {
   client.clear()
+  // 07-ai-assistant/frontend.md §5: the memory-only transcript goes with the session.
+  useAssistantStore.getState().reset()
   clearIdempotencyRecords()
   authChannel.post('logout')
 }
@@ -92,6 +95,7 @@ export function applySessionChangedElsewhere(client: QueryClient, event: AuthEve
   // 03-inbound/frontend.md §5: the memory-only lookup tokens go with the cache (user decision 2026-11-28).
   useInboundSessionStore.getState().clear()
   useOutboundQueueStore.getState().clear()
+  useAssistantStore.getState().reset()
   if (event === 'logout') clearIdempotencyRecords()
   void client.prefetchQuery(meQuery)
 }
