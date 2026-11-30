@@ -66,7 +66,7 @@ class PermissionMatrixIT extends AbstractMySqlIT {
                     "case.read", "case.read.queue", "case.assign", "case.status.update", "case.note.internal",
                     "case.bookmark", "analytics.read"),
             "OUTBOUND_SUPERVISOR", Set.of("case.assign.any"),
-            "BUSINESS_ANALYST", Set.of("analytics.read", "audit.read", "reports.export"),
+            "BUSINESS_ANALYST", Set.of("analytics.read", "audit.read", "reports.export", "assistant.use"),
             "BUSINESS_AUDITOR", Set.of("reports.export.pii"));
 
     @Autowired
@@ -124,7 +124,7 @@ class PermissionMatrixIT extends AbstractMySqlIT {
         Set<String> constants = permissionConstants();
         List<String> seeded = jdbc.queryForList("SELECT code FROM permissions", Map.of(), String.class);
 
-        assertThat(constants).hasSize(26);
+        assertThat(constants).hasSize(27); // + assistant.use (07 V13)
         assertThat(seeded).containsExactlyInAnyOrderElementsOf(constants);
         assertThat(openapiPermissionEnum()).containsExactlyInAnyOrderElementsOf(constants);
         assertThat(MATRIX.values().stream().flatMap(Set::stream).collect(Collectors.toSet())).isEqualTo(constants);
