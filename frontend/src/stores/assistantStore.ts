@@ -45,6 +45,8 @@ type AssistantState = {
   fail: (turnId: string, error: TurnError) => void
   stop: (turnId: string) => void
   setRetryAt: (retryAt: number | null) => void
+  /** [New conversation] / expired conversation: clears the transcript, keeps the owner and the 429 deadline. */
+  newConversation: (draft?: string) => void
   reset: () => void
 }
 
@@ -91,6 +93,7 @@ export const useAssistantStore = create<AssistantState>()((set, get) => ({
   fail: (turnId, error) => set((state) => ({ turns: patchTurn(state.turns, turnId, { status: 'error', error }) })),
   stop: (turnId) => set((state) => ({ turns: patchTurn(state.turns, turnId, { status: 'stopped' }) })),
   setRetryAt: (retryAt) => set({ retryAt }),
+  newConversation: (draft = '') => set({ conversationId: null, turns: [], draft }),
   reset: () => set({ ownerId: null, ...EMPTY, turns: [] }),
 }))
 
