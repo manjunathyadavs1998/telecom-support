@@ -53,5 +53,13 @@
     "files": ["frontend/src/features/inbound/workspace/ReverifyDialog.tsx"],
     "acceptance": ["The confirmation names the consequence of leaving and directs keyboard focus to Stay.", "Stay returns focus to the leave trigger. Leaving still requires explicit confirmation when a draft exists.", "Voluntary verification and successful verification keep their existing callbacks."],
     "checks": ["npm run typecheck", "npm run build"]
+  },
+  {
+    "id": "outbound-status",
+    "journey": "An outbound agent reviews a case transition and its internal remarks before confirming",
+    "reference": "OUT-05; docs/design/04-outbound/frontend.md",
+    "files": ["frontend/src/features/outbound/case/StatusDialog.tsx"],
+    "acceptance": ["Each status choice has a full-row click target and an accessible group name.", "Review identifies internal remarks and keeps the consequences visible for long notes.", "Back preserves draft input and is disabled while saving."],
+    "checks": ["npm run lint", "npm run build"]
   }
 ]
