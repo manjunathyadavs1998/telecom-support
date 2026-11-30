@@ -232,6 +232,7 @@ components:
         - audit.read
         - reports.export
         - reports.export.pii
+        - assistant.use
     Health:
       type: object
       required: [status]

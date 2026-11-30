@@ -285,6 +285,20 @@ Provide a controlled audit view and export capability for approved business user
 - BUS-03.3 Export only fields authorized for the user's role.
 - BUS-03.4 Log report exports, including actor, time, filter scope and file type.
 
+### BUS-04 – Business AI assistant (addendum 2026-11-30, proposed)
+Give Business team users a conversational assistant that answers questions about, and summarises, the aggregate case,
+category/severity and audit data they are already allowed to see. Added by product-owner request on 2026-11-30;
+delivered as slice 07 (UI first with mocked replies, then Spring AI + MCP — ADR 0004).
+
+**Acceptance criteria**
+- BUS-04.1 A chat screen accepts a natural-language question and returns an answer or summary, with suggested starter questions.
+- BUS-04.2 Access is limited to the Business team (`assistant.use`, granted to BUSINESS_ANALYST and so to BUSINESS_AUDITOR) and is enforced on the server; other roles get a forbidden state.
+- BUS-04.3 Answers draw only on data the user is authorised to see, at aggregate level; no customer-identifying information appears in answers (as BUS-02.3).
+- BUS-04.4 Each answer shows the period and timezone it covers, the data sources it used and a data-freshness time, and is labelled as AI-generated and possibly inaccurate.
+- BUS-04.5 The assistant is read-only: it cannot change cases or trigger exports. It may link to the existing analytics and audit screens.
+- BUS-04.6 Assistant use is audited (actor, time, data sources used). Prompts are never logged with secrets or PII.
+- BUS-04.7 The screen has loading/streaming, empty, error, rate-limited and validation states (XC-03), and the user can start a new conversation and copy an answer.
+
 ## 7. Shared workflows and business rules
 
 ### 7.1 Proposed case lifecycle
@@ -319,6 +333,7 @@ Created → Assigned → In Progress → Pending (Customer / External Team) → 
 | View payment history | Own account | Authorized scope | Restricted | Aggregate only |
 | Initiate payment | Yes | No | No | No |
 | Analytics / export | No | No | Operational view | Permission-based |
+| AI assistant (BUS-04) | No | No | No | `assistant.use` |
 
 Recommended permission identifiers: `customer.profile.read`, `customer.profile.update`, `case.create`, `case.read`, `case.assign`, `case.status.update`, `case.bookmark`, `service.reactivate`, `payment.read`, `payment.initiate`, `analytics.read`, `reports.export`.
 
