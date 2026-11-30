@@ -44,11 +44,10 @@ export function AnswerCard({ answer }: { answer: AssistantAnswer }) {
           Assistant <span className="text-muted-foreground">· {turnTime(answer.generatedAt)}</span>
         </span>
         <span className="flex items-center gap-2">
-          <span
-            aria-label={AI_BADGE_LABEL}
-            className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning-foreground"
-          >
+          <span className="inline-flex items-center gap-1 rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-xs font-medium text-warning-foreground">
             <TriangleAlert aria-hidden="true" className="size-3.5" />
+            {/* Screen readers read the full sentence; sighted users see the short badge text (review M1, BUS-04.4). */}
+            <span className="sr-only">{AI_BADGE_LABEL}</span>
             <span aria-hidden="true">{AI_BADGE_TEXT}</span>
           </span>
           <Button variant="ghost" size="sm" onClick={() => void copy()} aria-label="Copy answer">

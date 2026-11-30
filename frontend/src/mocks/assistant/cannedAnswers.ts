@@ -186,14 +186,13 @@ function declined(conversationId: string, reason: AssistantDeclineReason): Assis
 }
 
 /**
- * Picks the reply (§7.3). Canned answers first, so the suggestion "…how did opened vs closed cases trend…" is not declined
- * for the word "closed"; then personal data, then action requests, else out of scope.
+ * Picks the reply (§7.3): personal data, then action requests, then the canned answers, else out of scope. The word-boundary
+ * ACTION pattern does not match "closed" or "opened", so the trend suggestion is still answered (review L7).
  */
 export function cannedAnswer(conversationId: string, question: string, html: boolean): AssistantAnswer {
   if (html) return answered(conversationId, { period: 'TODAY', sources: ['CASE_SUMMARY'], links: [], markdown: HTML_ANSWER })
   if (PERSONAL_DATA.test(question)) return declined(conversationId, 'PERSONAL_DATA')
-  const hit = ANSWERS.find((entry) => entry.match.test(question))
-  if (hit) return answered(conversationId, hit.reply)
   if (ACTION.test(question)) return declined(conversationId, 'ACTION')
-  return declined(conversationId, 'OUT_OF_SCOPE')
+  const hit = ANSWERS.find((entry) => entry.match.test(question))
+  return hit ? answered(conversationId, hit.reply) : declined(conversationId, 'OUT_OF_SCOPE')
 }

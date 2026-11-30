@@ -253,6 +253,7 @@ Checks that apply to **every** slice are listed once; slices refer to them as CM
 | FE states (`assistantStates.test.tsx`) | 429 countdown disables Send and survives leaving the page; 503 / 500 Retry; 404 restart keeps the question; 400 field error; 20-question cap; Stop → "Stopped" + Ask again; reset on logout / 401 / cross-tab / other user | F | P0 |
 | FE build hygiene | `vite build` output has no `mockServiceWorker.js`, `setupWorker` or `meAugment` (F2) | U | P0 |
 | FE e2e (`assistant.spec.ts`, mock mode, BUS001) | ask a suggestion → answer → "Open in Analytics" lands on `/analytics` with the period → back keeps the transcript; keyboard-only run; axe on `/assistant` | E, A | P1 |
+| FE review follow-ups (`assistantReview.test.tsx`) | DECLINED ACTION shows the `/audit` link; no question text in any URL, `console` call or client-event payload; model `###` renders as `h4`; AI badge accessible name is the full sentence; 429 countdown correct on the first render and stops at 0; text typed while pending survives the answer | U, F | P1 |
 | BE (after the slice 07 backend design) | `assistant.use` authz matrix, aggregate-only tool outputs, audit row per question, rate limit, prompt-injection cases | I, S | P0 |
 
 ## 4. Non-functional plan

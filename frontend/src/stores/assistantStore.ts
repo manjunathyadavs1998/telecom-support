@@ -86,10 +86,15 @@ export const useAssistantStore = create<AssistantState>()((set, get) => ({
     return assistantId
   },
   answer: (turnId, answer) =>
-    set((state) => ({
-      conversationId: answer.conversationId,
-      turns: patchTurn(state.turns, turnId, { status: 'done', answer, at: answer.generatedAt }),
-    })),
+    set((state) =>
+      // A late answer for a turn that a reset / new conversation already removed is dropped, with its conversation id.
+      state.turns.some((turn) => turn.id === turnId)
+        ? {
+            conversationId: answer.conversationId,
+            turns: patchTurn(state.turns, turnId, { status: 'done', answer, at: answer.generatedAt }),
+          }
+        : {},
+    ),
   fail: (turnId, error) => set((state) => ({ turns: patchTurn(state.turns, turnId, { status: 'error', error }) })),
   stop: (turnId) => set((state) => ({ turns: patchTurn(state.turns, turnId, { status: 'stopped' }) })),
   setRetryAt: (retryAt) => set({ retryAt }),

@@ -10,7 +10,7 @@ ADR 0004 Proposed) follows and owns `openapi.yaml`.
 | Tasks planned | ☐ | ☑ F1–F7 drafted below (confirm at approval) |
 | Built | ☐ branch `slice/07-ai-assistant-be` | ◐ branch `slice/07-ai-assistant-fe` — F1–F6 built, F7 docs done; manual mock-mode checks pending |
 | Checks green | ☐ | ☑ typecheck, lint, build, gen:api:check; `test`: no new failures vs `main` (pre-existing flaky AppShell/auth/RequirePermission/navConfig tests) |
-| Review clean (no open High) | ☐ `review.md` | ☐ `review-frontend.md` |
+| Review clean (no open High) | ☐ `review.md` | ☑ `review-frontend.md`: 0 High; M1–M2 fixed; 7 of 9 Low fixed, #4 accepted, #10 = design erratum |
 | PR | ☐ #… | ☐ #… |
 | Merged (by user) | ☐ | ☐ |
 

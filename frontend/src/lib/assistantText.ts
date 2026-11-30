@@ -124,9 +124,13 @@ export function copyText(answer: AssistantAnswer): string {
 
 /** What the live region reads when an answer completes (§9): the first 300 characters of plain text. */
 export function announceText(answer: AssistantAnswer): string {
+  // Markdown syntax only: list markers, emphasis, headings, quotes, table pipes and rules. Hyphens and brackets in text
+  // ("23 – 29 Nov", "(IST)") stay (review L6).
   const plain = answer.answerMarkdown
     .replace(/<[^>]*>/g, ' ')
-    .replace(/[`*_#>|[\]()-]+/g, ' ')
+    .replace(/^\s*(?:[-*+]|\d+\.)\s+/gm, '')
+    .replace(/^\s*\|?\s*:?-{3,}.*$/gm, ' ')
+    .replace(/[`*_#>|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   const head = answer.kind === 'DECLINED' ? `Not answered. ${declineText(answer.declineReason)} ` : ''

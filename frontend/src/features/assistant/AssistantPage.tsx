@@ -35,6 +35,12 @@ import { useSecondsLeft } from './useSecondsLeft'
 const MOCK_MODE = import.meta.env.DEV && import.meta.env.VITE_ASSISTANT_MOCK === '1'
 const DEFAULT_RETRY_AFTER_SEC = 30
 
+/**
+ * The question in flight. Module scope, not a ref: leaving the page does not abort it (the answer lands in the store), and
+ * [Stop] still works after coming back (review L3).
+ */
+let inFlight: AbortController | null = null
+
 function renderAnswer(answer: AssistantAnswer): ReactNode {
   return <AnswerCard answer={answer} />
 }
@@ -52,7 +58,6 @@ export function AssistantPage() {
   const store = useAssistantStore()
   const { claim } = store
   const secondsLeft = useSecondsLeft(store.retryAt)
-  const controller = useRef<AbortController | null>(null)
   const textarea = useRef<HTMLTextAreaElement | null>(null)
   const [forbidden, setForbidden] = useState(false)
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -64,8 +69,11 @@ export function AssistantPage() {
     if (me) claim(me.id)
   }, [me, claim])
 
-  // Leaving the page mid-question aborts it (the turn shows "Stopped").
-  useEffect(() => () => controller.current?.abort(), [])
+  /** Clears first, so a repeat of the same text is announced again (review L5). */
+  const announce = useCallback((setter: (text: string) => void, text: string) => {
+    setter('')
+    window.setTimeout(() => setter(text), 50)
+  }, [])
 
   const send = useCallback(
     (question: string) => {
@@ -75,20 +83,21 @@ export function AssistantPage() {
       void guard.run(async () => {
         setFieldError(null)
         const abort = new AbortController()
-        controller.current = abort
+        inFlight = abort
         const turnId = state.ask(question)
-        setPolite('Sending question')
-        window.setTimeout(() => setPolite('Assistant is answering'), 50)
+        announce(setPolite, 'Sending question. Assistant is answering')
         try {
           const answer = await ask.mutateAsync({ question, conversationId: state.conversationId, signal: abort.signal })
-          useAssistantStore.getState().answer(turnId, answer)
-          useAssistantStore.getState().setDraft('')
-          setPolite(announceText(answer))
+          const s = useAssistantStore.getState()
+          s.answer(turnId, answer)
+          // Clear the draft only if it still holds the sent question: text typed while pending stays (review L1).
+          if (s.draft.trim() === question) s.setDraft('')
+          announce(setPolite, announceText(answer))
         } catch (error) {
           const s = useAssistantStore.getState()
           if (abort.signal.aborted) {
             s.stop(turnId)
-            setPolite('Stopped. No answer was saved.')
+            announce(setPolite, 'Stopped. No answer was saved.')
             return
           }
           const problem = askProblem(error)
@@ -113,21 +122,21 @@ export function AssistantPage() {
             s.setDraft(question)
           }
           const text = askProblemText(problem.kind, correlationId, detail)
-          if (problem.kind === 'rateLimited' || problem.kind === 'failed' || problem.kind === 'unavailable') setAssertive(text)
-          else setPolite(text)
+          if (problem.kind === 'rateLimited' || problem.kind === 'failed' || problem.kind === 'unavailable') announce(setAssertive, text)
+          else announce(setPolite, text)
         } finally {
-          if (controller.current === abort) controller.current = null
+          if (inFlight === abort) inFlight = null
           textarea.current?.focus()
         }
       })
     },
-    [ask, guard],
+    [ask, guard, announce],
   )
 
-  const stop = useCallback(() => controller.current?.abort(), [])
+  const stop = useCallback(() => inFlight?.abort(), [])
 
   const restart = useCallback((draft = '') => {
-    controller.current?.abort()
+    inFlight?.abort()
     useAssistantStore.getState().newConversation(draft)
     setFieldError(null)
     setConfirmOpen(false)
@@ -161,7 +170,8 @@ export function AssistantPage() {
   if (suggestions.error instanceof ApiError && suggestions.error.status === 404) {
     return frame(<ErrorState title="The assistant isn't available on this server yet." error={suggestions.error} />)
   }
-  if (!me) return <LoadingState label="Loading the assistant" />
+  // Until `claim` has run for this user, never show a transcript that may belong to someone else (review L4).
+  if (!me || store.ownerId !== me.id) return <LoadingState label="Loading the assistant" />
 
   const pending = store.turns.some((turn) => turn.role === 'assistant' && turn.status === 'pending')
   const full = questionCount(store.turns) >= MAX_QUESTIONS_PER_CONVERSATION
