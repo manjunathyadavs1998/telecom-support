@@ -242,6 +242,19 @@ Checks that apply to **every** slice are listed once; slices refer to them as CM
 | Compliance | DPDP retention/deletion jobs, audit export, PCI scope (no card data stored), legal sign-off (BRD s12) | UAT | P0 |
 | Accessibility | Full-site axe sweep + manual screen-reader pass on top 5 journeys; WCAG AA contrast | A | P1 |
 
+### 3.7 Slice 07 Business AI assistant (FE built on `slice/07-ai-assistant-fe` against MSW mocks, design `07-ai-assistant/frontend.md` §9; tests deferred, user 2026-11-27)
+
+| Area | Scenarios | Level | Pri |
+|---|---|---|---|
+| FE route (`assistantRoute.test.tsx`) | CUSTOMER / IN001 / OUT001 / SUP001 → no nav entry, `/assistant` → `ForbiddenPage`, no `/assistant/**` request; BUS001 / AUD001 (mock `meAugment`) see the page | F | P0 |
+| FE composer (`composer.test.tsx`) | empty, > 1000 chars, 10-digit / `+91` mobile, email → field errors; Enter sends, Shift+Enter new line, Escape stops; one POST per submit; draft kept until 200 | U, F | P0 |
+| FE answer card (`answerCard.test.tsx`) | period + "Asia/Kolkata (IST)", sources, "Data as of", AI badge always; "not stated" fallbacks; DECLINED texts per reason; links only with `analytics.read` / `audit.read`; invalid link filters drop the link; copy text footer | F | P0 |
+| FE safe markdown (`safeMarkdown.test.tsx`) | `#html` fixture renders no `script` / `img` / `a`; text visible; 8000-char clamp | U | P0 |
+| FE states (`assistantStates.test.tsx`) | 429 countdown disables Send and survives leaving the page; 503 / 500 Retry; 404 restart keeps the question; 400 field error; 20-question cap; Stop → "Stopped" + Ask again; reset on logout / 401 / cross-tab / other user | F | P0 |
+| FE build hygiene | `vite build` output has no `mockServiceWorker.js`, `setupWorker` or `meAugment` (F2) | U | P0 |
+| FE e2e (`assistant.spec.ts`, mock mode, BUS001) | ask a suggestion → answer → "Open in Analytics" lands on `/analytics` with the period → back keeps the transcript; keyboard-only run; axe on `/assistant` | E, A | P1 |
+| BE (after the slice 07 backend design) | `assistant.use` authz matrix, aggregate-only tool outputs, audit row per question, rate limit, prompt-injection cases | I, S | P0 |
+
 ## 4. Non-functional plan
 
 ### 4.1 Performance (NFR-PERF: P95 <= 500 ms ordinary reads excluding providers; LCP <= 2.5 s primary customer page)

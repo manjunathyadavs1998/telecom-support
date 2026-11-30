@@ -182,14 +182,14 @@ client) is listed in §11 for a later `06-prod/frontend.md`. Real IdP/MFA, SMS, 
 Design: `07-ai-assistant/frontend.md` + draft `openapi.yaml` (owned by the future `07-ai-assistant/backend.md`), status **Approved**
 (2026-11-30, branch `design/07-ai-assistant`). UI first against MSW mocks by user decision 2026-11-30 (ADR 0004 Proposed); backend design
 not started, so server-side duties (BUS-04.2 enforcement, 04.3, 04.6) have FE-side rows only. Section refs are to `07-ai-assistant/frontend.md`.
-Rows read `Designed (FE, approved)` until the user approves.
+FE built on `slice/07-ai-assistant-fe` against mocks; rows read `Built (FE, mocks)` until the backend exists.
 
 | BRD ID | Requirement (short) | Design | Code | Tests | Status |
 |---|---|---|---|---|---|
-| BUS-04.1 | Chat screen: question → answer/summary, suggested starter questions | FE: §3.1 chat, §4, §7.3 suggestions; contract `GET /assistant/suggestions`, `POST /assistant/messages` | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.2 | Business team only (`assistant.use`, BUSINESS_ANALYST → AUD001), server-enforced, others forbidden | FE: §2, §2.1 role matrix, §7.2 dev grant (OQ 7); 01 `Permission` enum += `assistant.use`; server grant/enforcement: backend design | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.3 | Authorised, aggregate-only data; no customer-identifying information | FE: §3.1 DECLINED `PERSONAL_DATA`, §6 PII refine (OQ 2), §8; server: backend design (ADR 0004) | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.4 | Period + timezone, data sources, freshness, AI-generated label on each answer | FE: §3.1 answer card, `AssistantAnswer.period/dataAsOf/sources/aiGenerated` | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.5 | Read-only; may link to analytics and audit | FE: §3.2 structured links, DECLINED `ACTION`, §8 no model links | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.6 | Use audited; prompts never logged with secrets/PII | FE: §8 (no prompt text in URLs/logs/client events; memory only); audit: backend design | | deferred (§9) | Designed (FE, approved) |
-| BUS-04.7 | Loading/streaming, empty, error, rate-limited, validation states; new conversation; copy answer | FE: §3.1 states table, §6, §9 a11y (OQ 1 streaming, OQ 5 cap) | | deferred (§9) | Designed (FE, approved) |
+| BUS-04.1 | Chat screen: question → answer/summary, suggested starter questions | FE: §3.1 chat, §4, §7.3 suggestions; contract `GET /assistant/suggestions`, `POST /assistant/messages` | `features/assistant/{AssistantPage,MessageList,Composer,SuggestionChips}.tsx`, `queries.ts`, `mocks/assistant/*` | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.2 | Business team only (`assistant.use`, BUSINESS_ANALYST → AUD001), server-enforced, others forbidden | FE: §2, §2.1 role matrix, §7.2 dev grant (OQ 7); 01 `Permission` enum += `assistant.use`; server grant/enforcement: backend design | `permissions/navConfig.ts` (`assistant`), `app/pageRegistry.ts`, `mocks/meAugment.ts`, `types/api/01-foundation.ts` | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.3 | Authorised, aggregate-only data; no customer-identifying information | FE: §3.1 DECLINED `PERSONAL_DATA`, §6 PII refine (OQ 2), §8; server: backend design (ADR 0004) | `Composer.tsx` PII refine, `AnswerCard.tsx` DECLINED, `mocks/assistant/cannedAnswers.ts` | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.4 | Period + timezone, data sources, freshness, AI-generated label on each answer | FE: §3.1 answer card, `AssistantAnswer.period/dataAsOf/sources/aiGenerated` | `AnswerCard.tsx`, `AnswerMeta.tsx`, `lib/assistantText.ts` | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.5 | Read-only; may link to analytics and audit | FE: §3.2 structured links, DECLINED `ACTION`, §8 no model links | `assistantLinks.ts` (05 `parse`), `AnswerCard.tsx`, `SafeMarkdown.tsx` | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.6 | Use audited; prompts never logged with secrets/PII | FE: §8 (no prompt text in URLs/logs/client events; memory only); audit: backend design | `stores/assistantStore.ts` (memory only; reset in `meQuery.ts`, `client.ts`, `routes.tsx`) | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
+| BUS-04.7 | Loading/streaming, empty, error, rate-limited, validation states; new conversation; copy answer | FE: §3.1 states table, §6, §9 a11y (OQ 1 streaming, OQ 5 cap) | `AssistantPage.tsx` states + live regions, `MessageList.tsx`, `Composer.tsx` countdown | deferred (§9, test-plan §3.7) | Built (FE, mocks) |
