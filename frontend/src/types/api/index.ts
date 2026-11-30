@@ -4,9 +4,10 @@ import type { components as components02, paths as paths02 } from './02-customer
 import type { components as components03, paths as paths03 } from './03-inbound'
 import type { components as components04, paths as paths04 } from './04-outbound'
 import type { components as components05, paths as paths05 } from './05-business'
+import type { components as components07, paths as paths07 } from './07-ai-assistant'
 
 // 02-customer/frontend.md §7: one client over every slice's paths (03-inbound/frontend.md §4 adds the agent paths).
-export type paths = paths01 & paths02 & paths03 & paths04 & paths05
+export type paths = paths01 & paths02 & paths03 & paths04 & paths05 & paths07
 export type Me = components['schemas']['Me']
 export type Permission = components['schemas']['Permission']
 export type ProblemDetail = components['schemas']['ProblemDetail']
@@ -127,3 +128,16 @@ export type CaseHistoryEntry = S05['CaseHistoryEntry']
 export type ReportCaseHistory = S05['ReportCaseHistory']
 export type CaseExportRequest = S05['CaseExportRequest']
 export type ReportProblem = S05['ReportProblem']
+// Slice 07 (07-ai-assistant/openapi.yaml, draft). Severity, CaseType, ReportPeriodKind, CaseMetric, ProblemDetail and
+// FieldViolation keep their earlier names (07-ai-assistant/frontend.md §4 Types).
+type S07 = components07['schemas']
+export type AssistantSuggestion = S07['AssistantSuggestion']
+export type AssistantSuggestionList = S07['AssistantSuggestionList']
+export type AssistantQuestion = S07['AssistantQuestion']
+export type AssistantAnswerKind = S07['AssistantAnswerKind']
+export type AssistantDeclineReason = S07['AssistantDeclineReason']
+export type AssistantDataSource = S07['AssistantDataSource']
+export type AnswerPeriod = S07['AnswerPeriod']
+export type AssistantLinkFilters = S07['AssistantLinkFilters']
+export type AssistantLink = S07['AssistantLink']
+export type AssistantAnswer = S07['AssistantAnswer']
