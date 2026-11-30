@@ -1,0 +1,24 @@
+.customer-home {
+  --surface: #fff;
+  --line: #dce5ef;
+}
+
+.home-identity {
+  background: linear-gradient(105deg, var(--surface), #f3f8ff);
+}
+
+.home-identity h2,
+.home-offer h2 {
+  font-size: 0.875rem;
+}
+
+.home-offer {
+  color: white;
+  background:
+    radial-gradient(ellipse at top right, #10658a, transparent 65%),
+    linear-gradient(110deg, #112c50, #104675);
+}
+
+.home-offer h2 {
+  color: #d8efff;
+}

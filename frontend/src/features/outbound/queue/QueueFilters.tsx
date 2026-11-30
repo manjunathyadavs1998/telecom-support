@@ -125,106 +125,109 @@ export function QueueFilters({ params, setFilters, categories, agents, createdRe
       </div>
       <Form {...form}>
         <form noValidate onSubmit={apply} className="flex flex-col gap-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <fieldset className="flex flex-col gap-2">
-              <legend className="mb-1 text-sm font-medium">Status</legend>
-              {CASE_STATUSES.map((value) => (
-                <div key={value} className="flex items-center gap-2">
-                  <Checkbox id={`${id}-s-${value}`} checked={status.includes(value)} onCheckedChange={(on) => setStatus((l) => toggle(l, value, on === true))} />
-                  <Label htmlFor={`${id}-s-${value}`}>{statusLabel({ kind: 'caseInternal', value })}</Label>
-                </div>
-              ))}
-            </fieldset>
-            <div className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="msisdn"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Customer mobile</FormLabel>
+                  <FormControl>
+                    <Input type="tel" inputMode="tel" autoComplete="off" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="ref"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Case ID</FormLabel>
+                  <FormControl>
+                    <Input placeholder="SR-20261128-000042" autoComplete="off" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <details className="rounded-md border border-line">
+            <summary className="cursor-pointer rounded-md px-3 py-2 text-sm font-medium text-primary hover:bg-primary-soft">More filters</summary>
+            <div className="grid gap-4 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-sm font-medium">Severity</legend>
-                {SEVERITIES.map((value) => (
+                <legend className="mb-1 text-sm font-medium">Status</legend>
+                {CASE_STATUSES.map((value) => (
                   <div key={value} className="flex items-center gap-2">
-                    <Checkbox id={`${id}-v-${value}`} checked={severity.includes(value)} onCheckedChange={(on) => setSeverity((l) => toggle(l, value, on === true))} />
-                    <Label htmlFor={`${id}-v-${value}`}>{statusLabel({ kind: 'severity', value })}</Label>
+                    <Checkbox id={`${id}-s-${value}`} checked={status.includes(value)} onCheckedChange={(on) => setStatus((l) => toggle(l, value, on === true))} />
+                    <Label htmlFor={`${id}-s-${value}`}>{statusLabel({ kind: 'caseInternal', value })}</Label>
                   </div>
                 ))}
               </fieldset>
-              <div className="flex items-center gap-2">
-                <Checkbox id={`${id}-overdue`} checked={overdue} onCheckedChange={(on) => setOverdue(on === true)} />
-                <Label htmlFor={`${id}-overdue`}>Overdue only</Label>
+              <div className="flex flex-col gap-4">
+                <fieldset className="flex flex-col gap-2">
+                  <legend className="mb-1 text-sm font-medium">Severity</legend>
+                  {SEVERITIES.map((value) => (
+                    <div key={value} className="flex items-center gap-2">
+                      <Checkbox id={`${id}-v-${value}`} checked={severity.includes(value)} onCheckedChange={(on) => setSeverity((l) => toggle(l, value, on === true))} />
+                      <Label htmlFor={`${id}-v-${value}`}>{statusLabel({ kind: 'severity', value })}</Label>
+                    </div>
+                  ))}
+                </fieldset>
+                <div className="flex items-center gap-2">
+                  <Checkbox id={`${id}-overdue`} checked={overdue} onCheckedChange={(on) => setOverdue(on === true)} />
+                  <Label htmlFor={`${id}-overdue`}>Overdue only</Label>
+                </div>
               </div>
-            </div>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-category`}>Category</Label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger id={`${id}-category`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ANY}>Any category</SelectItem>
-                    {categories.map((top) => (
-                      <SelectGroup key={top.code}>
-                        <SelectLabel>{top.name}</SelectLabel>
-                        <SelectItem value={top.code}>
-                          All of {top.name}
-                          {top.audience === 'INTERNAL' ? ' (Internal)' : ''}
-                        </SelectItem>
-                        {top.children.map((child) => (
-                          <SelectItem key={child.code} value={child.code}>
-                            {child.name}
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor={`${id}-category`}>Category</Label>
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger id={`${id}-category`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>Any category</SelectItem>
+                      {categories.map((top) => (
+                        <SelectGroup key={top.code}>
+                          <SelectLabel>{top.name}</SelectLabel>
+                          <SelectItem value={top.code}>
+                            All of {top.name}
+                            {top.audience === 'INTERNAL' ? ' (Internal)' : ''}
                           </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={`${id}-assignee`}>Assigned to</Label>
-                <Select value={assignee} onValueChange={setAssignee}>
-                  <SelectTrigger id={`${id}-assignee`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ANY}>Anyone</SelectItem>
-                    <SelectItem value="me">Me</SelectItem>
-                    <SelectItem value="unassigned">Unassigned</SelectItem>
-                    {agents.map((agent) => (
-                      <SelectItem key={agent.userId} value={String(agent.userId)}>
-                        {agent.displayName}
-                        {agent.teamName ? ` — ${agent.teamName}` : ''}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                          {top.children.map((child) => (
+                            <SelectItem key={child.code} value={child.code}>
+                              {child.name}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <Label htmlFor={`${id}-assignee`}>Assigned to</Label>
+                  <Select value={assignee} onValueChange={setAssignee}>
+                    <SelectTrigger id={`${id}-assignee`}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={ANY}>Anyone</SelectItem>
+                      <SelectItem value="me">Me</SelectItem>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {agents.map((agent) => (
+                        <SelectItem key={agent.userId} value={String(agent.userId)}>
+                          {agent.displayName}
+                          {agent.teamName ? ` — ${agent.teamName}` : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-            <div className="flex flex-col gap-4">
-              <FormField
-                control={form.control}
-                name="msisdn"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Customer mobile</FormLabel>
-                    <FormControl>
-                      <Input type="tel" inputMode="tel" autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="ref"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Case ID</FormLabel>
-                    <FormControl>
-                      <Input placeholder="SR-20261128-000042" autoComplete="off" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          </div>
+          </details>
           <div className="flex flex-wrap gap-2">
             <Button type="submit">Apply</Button>
             <Button type="button" variant="outline" onClick={clearAll}>

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "customer-home",
+    "journey": "Customer opens Home and starts a service request",
+    "reference": "CUS-01, CUS-06; docs/brd/images/cus-01-dashboard.png",
+    "files": [
+      "frontend/src/features/customer/dashboard/DashboardCards.tsx",
+      "frontend/src/features/customer/dashboard/DashboardPage.tsx",
+      "frontend/src/features/customer/dashboard/dashboard.css",
+      "frontend/src/styles/globals.css"
+    ],
+    "acceptance": [
+      "At 375 × 812 Create request is visible without scrolling and precedes the offer in keyboard order.",
+      "Desktop shows plan and actions together. The promotion appears only when eligible.",
+      "Preserve all per-card permission gates, data, retries and error handling."
+    ],
+    "checks": [
+      "npm test -- --run src/features/customer/dashboard",
+      "npm run build"
+    ]
+  },
+  {
+    "id": "outbound-queue",
+    "journey": "Agent scans queue and applies detailed filters",
+    "reference": "OUT-01, OUT-02; docs/brd/images/out-bus-workspace.png",
+    "files": [
+      "frontend/src/features/outbound/queue/QueueFilters.tsx",
+      "frontend/e2e/factory-preview.spec.ts"
+    ],
+    "acceptance": [
+      "Queue starts with detailed filter controls collapsed; applied filter chips remain visible.",
+      "Keyboard can expand, edit, apply and reopen filters without losing draft values.",
+      "Customer mobile remains memory-only; date windows, sort, pagination and authorization retain existing behavior."
+    ],
+    "checks": [
+      "npm run typecheck",
+      "npm test -- --run",
+      "npm run build"
+    ]
+  }
+]
