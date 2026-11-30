@@ -64,6 +64,8 @@ describe('navConfig registry (frontend.md §2, §10)', () => {
         '/outbound/bookmarks',
         '/analytics',
         '/audit',
+        // 07-ai-assistant/frontend.md §2
+        '/assistant',
       ].sort(),
     )
   })

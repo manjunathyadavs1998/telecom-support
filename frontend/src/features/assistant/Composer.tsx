@@ -1,18 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Send, Square } from 'lucide-react'
-import { useEffect, useId, useState, type KeyboardEvent, type Ref } from 'react'
+import { useEffect, useId, type KeyboardEvent, type Ref } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Textarea } from '@/components/ui/textarea'
+import { useSecondsLeft } from './useSecondsLeft'
 import { countdownText, PII_HINT, QUESTION_COUNTER_FROM, QUESTION_MAX } from '@/lib/assistantText'
 
 const MOBILE = /(?:\+91[\s-]?\d{10}\b)|(?:\b\d{10}\b)/
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/
 
 /** Composer (07-ai-assistant/frontend.md §6; OQ 2, OQ 3): trimmed 1–1000 chars, no mobile number or email address. */
-export const questionSchema = z.object({
+const questionSchema = z.object({
   question: z
     .string()
     .trim()
@@ -42,17 +43,6 @@ type ComposerProps = {
   /** A server field error for `question` (400). */
   serverError: string | null
   textareaRef?: Ref<HTMLTextAreaElement>
-}
-
-/** Whole seconds left until `retryAt` (the 429 deadline), ticking each second; 0 when over (§3.1). */
-export function useSecondsLeft(retryAt: number | null): number {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (retryAt === null || retryAt <= Date.now()) return
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
-  }, [retryAt])
-  return retryAt === null ? 0 : Math.max(0, Math.ceil((retryAt - now) / 1000))
 }
 
 /**

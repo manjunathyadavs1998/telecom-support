@@ -26,10 +26,11 @@ import { useSubmitGuard } from '@/services/api/idempotency'
 import { MAX_QUESTIONS_PER_CONVERSATION, questionCount, useAssistantStore } from '@/stores/assistantStore'
 import type { AssistantAnswer } from '@/types/api'
 import { AnswerCard } from './AnswerCard'
-import { Composer, useSecondsLeft } from './Composer'
+import { Composer } from './Composer'
 import { MessageList } from './MessageList'
 import { useAskAssistant, useAssistantSuggestions } from './queries'
 import { SuggestionChips } from './SuggestionChips'
+import { useSecondsLeft } from './useSecondsLeft'
 
 const MOCK_MODE = import.meta.env.DEV && import.meta.env.VITE_ASSISTANT_MOCK === '1'
 const DEFAULT_RETRY_AFTER_SEC = 30
