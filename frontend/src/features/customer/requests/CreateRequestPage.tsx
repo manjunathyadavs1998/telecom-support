@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { CircleCheck, Inbox } from 'lucide-react'
+import { CircleCheck, Inbox, LoaderCircle } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router'
@@ -184,7 +184,7 @@ function CreateRequestForm({ profile, categories, numbers, idempotency, onCreate
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={onSubmit} aria-label="New request" aria-busy={busy} className="flex max-w-2xl flex-col gap-5">
+      <form noValidate onSubmit={onSubmit} aria-label="New request" aria-busy={busy} className="flex max-w-2xl flex-col gap-5 rounded-xl border border-line bg-surface p-4 sm:p-6 [&_[aria-invalid=true]]:border-destructive">
         <FormRootError ref={rootRef} message={root?.message} error={root?.error ?? null} />
         <dl className="grid gap-3 rounded-xl border border-line bg-surface-2 p-4 sm:grid-cols-2">
           <div className="flex flex-col gap-0.5">
@@ -361,7 +361,8 @@ function CreateRequestForm({ profile, categories, numbers, idempotency, onCreate
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={busy || numbers.state === 'pending'} className="self-start">
+        <Button type="submit" disabled={busy || numbers.state === 'pending'} className="w-full sm:w-auto sm:self-start">
+          {busy && <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />}
           {busy ? 'Submitting…' : 'Submit request'}
         </Button>
       </form>
@@ -383,7 +384,7 @@ function Confirmation({ created, onCreateAnother }: { created: CaseCreated; onCr
         <span className="flex items-center gap-2">
           <CircleCheck aria-hidden="true" className="size-5 text-success" />
           {/* The heading's text is a polite live region (role status), so it is announced as well as focused (CUS-06.5). */}
-          <output>Request {created.reference} submitted</output>
+          <output>Request <span className="break-all font-mono">{created.reference}</span> submitted</output>
         </span>
       }
     >
