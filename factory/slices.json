@@ -37,5 +37,13 @@
       "npm test -- --run",
       "npm run build"
     ]
+  },
+  {
+    "id": "customer-request",
+    "journey": "Customer validates a request, submits once and identifies the tracking reference",
+    "reference": "CUS-06; docs/brd/images/cus-06-create-request.png",
+    "files": ["frontend/src/features/customer/requests/CreateRequestPage.tsx"],
+    "acceptance": ["Invalid fields visibly identify where to correct input and retain inline messages.", "The submit action signals progress and remains protected against repeat submission.", "Confirmation focuses the submitted reference and keeps request history reachable."],
+    "checks": ["npm test -- --run src/features/customer/requests/createRequest.test.tsx", "npm run build"]
   }
 ]
