@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { CachedCheck } from '../verificationState'
@@ -23,6 +23,17 @@ type ReverifyDialogProps = {
  */
 export function ReverifyDialog({ open, customerId, dirty, required, onVerified, onCancel }: ReverifyDialogProps) {
   const [confirmLeave, setConfirmLeave] = useState(false)
+  const stayButton = useRef<HTMLButtonElement>(null)
+  const leaveTrigger = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(false)
+
+  useEffect(() => {
+    if (confirmLeave) stayButton.current?.focus()
+    else if (restoreFocus.current) {
+      leaveTrigger.current?.focus()
+      restoreFocus.current = false
+    }
+  }, [confirmLeave])
 
   const cancel = () => {
     if (required && dirty) setConfirmLeave(true)
@@ -38,22 +49,26 @@ export function ReverifyDialog({ open, customerId, dirty, required, onVerified, 
     >
       <DialogContent className="max-w-xl" closeLabel={required ? 'Leave this customer' : 'Close'}>
         <DialogHeader>
-          <DialogTitle>{required ? 'Verification ended' : 'Verify again'}</DialogTitle>
+          <DialogTitle>{confirmLeave ? 'Leave this customer?' : required ? 'Verification ended' : 'Verify again'}</DialogTitle>
           <DialogDescription>
-            {required
+            {confirmLeave
+              ? 'Leaving discards your unsaved work. Stay to verify the caller and continue.'
+              : required
               ? 'Verify the caller again to keep working. What you typed on the page is kept.'
               : 'Start a new 30-minute verification for this caller.'}
           </DialogDescription>
         </DialogHeader>
         {confirmLeave ? (
           <div className="flex flex-col gap-4">
-            <p>Leave this customer? What you typed on the page will be lost.</p>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setConfirmLeave(false)}>
+              <Button ref={stayButton} type="button" onClick={() => {
+                restoreFocus.current = true
+                setConfirmLeave(false)
+              }}>
                 Stay
               </Button>
-              <Button type="button" onClick={onCancel}>
-                Leave
+              <Button type="button" variant="outline" className="text-destructive" onClick={onCancel}>
+                Discard and leave
               </Button>
             </DialogFooter>
           </div>
@@ -61,7 +76,7 @@ export function ReverifyDialog({ open, customerId, dirty, required, onVerified, 
           <>
             {open ? <VerifyPanel customerId={customerId} onVerified={onVerified} /> : null}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={cancel}>
+              <Button ref={leaveTrigger} type="button" variant="outline" onClick={cancel}>
                 {required ? 'Leave this customer' : 'Cancel'}
               </Button>
             </DialogFooter>

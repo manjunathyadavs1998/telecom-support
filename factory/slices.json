@@ -45,5 +45,13 @@
     "files": ["frontend/src/features/customer/requests/CreateRequestPage.tsx"],
     "acceptance": ["Invalid fields visibly identify where to correct input and retain inline messages.", "The submit action signals progress and remains protected against repeat submission.", "Confirmation focuses the submitted reference and keeps request history reachable."],
     "checks": ["npm test -- --run src/features/customer/requests/createRequest.test.tsx", "npm run build"]
+  },
+  {
+    "id": "inbound-verification",
+    "journey": "An inbound agent with an unsaved draft decides whether to stay when caller verification expires",
+    "reference": "docs/design/03-inbound/frontend.md §3.3",
+    "files": ["frontend/src/features/inbound/workspace/ReverifyDialog.tsx"],
+    "acceptance": ["The confirmation names the consequence of leaving and directs keyboard focus to Stay.", "Stay returns focus to the leave trigger. Leaving still requires explicit confirmation when a draft exists.", "Voluntary verification and successful verification keep their existing callbacks."],
+    "checks": ["npm run typecheck", "npm run build"]
   }
 ]
