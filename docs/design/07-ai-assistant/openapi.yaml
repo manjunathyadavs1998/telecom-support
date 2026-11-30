@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
-  title: Telecom Customer Support API — 07 Business AI assistant (DRAFT)
-  version: 0.7.0-draft
+  title: Telecom Customer Support API — 07 Business AI assistant
+  version: 0.7.0-rev2
   description: |
-    Status: **Draft** (2026-11-30). Written with frontend.md so the UI can be built first (user decision 2026-11-30) and its
-    types generated (CLAUDE.md "never hand-write DTO types"). In dev the two endpoints are served by MSW mocks (frontend.md §7).
-    **Owned by the future slice 07 backend design** (Spring AI + MCP, ADR 0004), which may change it; any change is
-    re-reviewed with the frontend before backend build. Not implemented by the server yet.
+    Status: **Proposed rev 2** (2026-11-30), owned by backend.md (Spring AI + Claude, ADR 0004). Rev 1 was the draft written with
+    frontend.md (UI first, MSW mocks). Rev 2 changes: `POST /assistant/messages` streams Server-Sent Events when the client sends
+    `Accept: text/event-stream` (backend.md §3.1; `application/json` still returns the buffered answer); new 409/422 responses;
+    503 on both endpoints while the assistant is disabled; stream event schemas; `period` null for answers without data sources.
+    The frontend change list is backend.md §10 (frontend.md rev 2).
     Both endpoints need `assistant.use` (BUS-04.2; granted to BUSINESS_ANALYST, so BUSINESS_AUDITOR users who also hold that
     role inherit it). Answers are aggregate-only and read-only (BUS-04.3, BUS-04.5). Every question is audited server-side
     (BUS-04.6). Auth (session cookie, CSRF header) and ProblemDetail/FieldViolation/CorrelationId/XsrfToken are copied verbatim
@@ -28,7 +29,7 @@ paths:
       tags: [Assistant]
       operationId: getAssistantSuggestions
       summary: Suggested starter questions
-      description: 'Permission assistant.use. BUS-04.1. Static per release; the client caches it for 10 minutes.'
+      description: 'Permission assistant.use. BUS-04.1. Static per release; the client caches it for 10 minutes. 503 while the assistant is disabled (app.assistant.enabled false or no model key).'
       responses:
         '200':
           description: Starter questions in display order (at most 8)
@@ -40,17 +41,29 @@ paths:
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '500': { $ref: '#/components/responses/Problem' }
+        '503': { $ref: '#/components/responses/Problem' }
   /api/v1/assistant/messages:
     post:
       tags: [Assistant]
       operationId: askAssistant
       summary: Ask a question in a new or existing conversation
       description: |
-        Permission assistant.use. BUS-04.1, BUS-04.3..04.6. Omit `conversationId` to start a conversation; the answer returns
-        its id. Read-only: no case changes and no exports. Not idempotent by key (each call is a new audited question, like the
-        05 export); the client never retries automatically. Single JSON response in this draft (streaming: frontend.md OQ 1).
+        Permission assistant.use. BUS-04.1, BUS-04.3..04.6. Omit `conversationId` to start a conversation; the `done` answer
+        returns its id. Read-only: no case changes and no exports. Not idempotent by key (each call is a new audited question,
+        like the 05 export); the client never retries automatically.
+        **Streaming (backend.md §3.1):** with `Accept: text/event-stream` the 200 body is an SSE stream of `AssistantStreamEvent`
+        messages (`event: <name>` + `data: <JSON>`): `meta` once, then `progress`/`delta`, then exactly one terminal `done`
+        (an `AssistantAnswer`) or `error` (a `ProblemDetail` with status 422 `question_too_broad`, 503 `dependency-unavailable`
+        or 500). Comment lines (`: ping`) every 15 s are heartbeats. Errors before the stream starts use the HTTP status below.
+        With `Accept: application/json` the server waits and returns the `done` answer (or the error as a ProblemDetail).
+        Check order: 401, 403, 413/415, 400, 503 (disabled), 429, 404, 422, 409.
       parameters:
         - $ref: '#/components/parameters/XsrfToken'
+        - name: Accept
+          in: header
+          required: false
+          description: '`text/event-stream` (SPA) or `application/json` (default)'
+          schema: { type: string, enum: [text/event-stream, application/json] }
       requestBody:
         required: true
         content:
@@ -58,10 +71,12 @@ paths:
             schema: { $ref: '#/components/schemas/AssistantQuestion' }
       responses:
         '200':
-          description: The answer, or a declined question (kind DECLINED)
+          description: 'The answer, or a declined question (kind DECLINED): an SSE stream or one JSON body (see Accept)'
           headers:
             X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
           content:
+            text/event-stream:
+              schema: { $ref: '#/components/schemas/AssistantStreamEvent' }
             application/json:
               schema: { $ref: '#/components/schemas/AssistantAnswer' }
         '400': { $ref: '#/components/responses/Problem' }
@@ -74,10 +89,24 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
+        '409':
+          description: 'Another question of this user is still being answered (type conflict, detail question_in_progress)'
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
         '413': { $ref: '#/components/responses/Problem' }
         '415': { $ref: '#/components/responses/Problem' }
+        '422':
+          description: 'The conversation reached 20 questions (type business-rule, detail conversation_full)'
+          headers:
+            X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemDetail' }
         '429':
-          description: Question rate limit hit (per user)
+          description: 'Question rate limit hit: 10 per user per minute, 100 per user per IST day, or the per-instance stream cap'
           headers:
             X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
             Retry-After:
@@ -88,7 +117,7 @@ paths:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
         '500': { $ref: '#/components/responses/Problem' }
         '503':
-          description: The model provider or a data tool is unavailable (dependency-unavailable)
+          description: 'The assistant is disabled, the model provider or a data tool is unavailable, or the daily token budget is spent (dependency-unavailable)'
           headers:
             X-Correlation-Id: { $ref: '#/components/headers/CorrelationId' }
           content:
@@ -158,7 +187,7 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
-          description: Trimmed natural-language question (frontend.md OQ 3 for the limit)
+          description: 'Trimmed natural-language question. The server rejects a mobile number or e-mail address with 400 errors[question] (backend.md R3)'
     AssistantAnswerKind:
       type: string
       description: 'ANSWER = answered from data; DECLINED = not answered (see declineReason), no data used'
@@ -225,14 +254,14 @@ components:
           description: 'CommonMark + GFM tables. Aggregate figures only, no customer-identifying data (BUS-04.3). Raw HTML is not rendered by the client.'
         aiGenerated: { type: boolean, const: true }
         period:
-          description: 'Period covered (BUS-04.4). Required when kind is ANSWER, null when DECLINED.'
+          description: 'Period covered (BUS-04.4): min from / max to of the data tools used. Set when sources is non-empty; null when DECLINED or when the answer used no data (definitional answer).'
           oneOf:
             - $ref: '#/components/schemas/AnswerPeriod'
             - type: 'null'
         dataAsOf:
           type: [string, 'null']
           format: date-time
-          description: 'UTC freshness time of the data used (the oldest generatedAt of the tools called). Null when DECLINED.'
+          description: 'UTC freshness time of the data used (the oldest generatedAt of the tools called). Null when sources is empty.'
         generatedAt: { type: string, format: date-time, description: UTC time the answer was produced }
         sources:
           type: array
@@ -244,6 +273,37 @@ components:
           type: array
           maxItems: 3
           items: { $ref: '#/components/schemas/AssistantLink' }
+    AssistantStreamMeta:
+      type: object
+      required: [messageId, startedAt]
+      properties:
+        messageId: { type: string, format: uuid, description: 'Equals AssistantAnswer.messageId of the done event' }
+        startedAt: { type: string, format: date-time }
+    AssistantStreamProgress:
+      type: object
+      required: [source]
+      properties:
+        source: { $ref: '#/components/schemas/AssistantDataSource' }
+    AssistantStreamDelta:
+      type: object
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, description: 'Next chunk of answerMarkdown (already PII-guarded); render as plain text until done' }
+    AssistantStreamEvent:
+      type: object
+      description: 'One SSE message: `event` is the SSE event field, `data` the JSON in the data field (OpenAPI 3.1 cannot model SSE items, so this schema documents one message).'
+      required: [event, data]
+      properties:
+        event:
+          type: string
+          enum: [meta, progress, delta, done, error]
+        data:
+          oneOf:
+            - $ref: '#/components/schemas/AssistantStreamMeta'
+            - $ref: '#/components/schemas/AssistantStreamProgress'
+            - $ref: '#/components/schemas/AssistantStreamDelta'
+            - $ref: '#/components/schemas/AssistantAnswer'
+            - $ref: '#/components/schemas/ProblemDetail'
     FieldViolation:
       type: object
       required: [field, message]

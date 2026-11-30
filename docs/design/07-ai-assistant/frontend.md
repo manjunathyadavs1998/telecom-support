@@ -144,6 +144,7 @@ sensitive text).
 `GET /api/v1/me` passes through (`fetch(bypass(request))`) and, when `roles` contains `BUSINESS_ANALYST`, appends `assistant.use` to
 `permissions`, mirroring the planned server grant (BUS-04.2). It never removes anything and never runs without the flag. Removed when the backend
 grants the permission (OQ 7).
+*Erratum (backend design, 2026-11-30):* the `/me` path is `/api/v1/auth/me`, not `/api/v1/me`.
 
 ### 7.3 Handlers and canned replies (`src/mocks/assistant/{handlers,cannedAnswers,scenarios}.ts`)
 Latency: `VITE_ASSISTANT_MOCK_LATENCY_MS` (default 1200 ms, ±30 % jitter). Periods are computed from today in IST; numbers are fixed

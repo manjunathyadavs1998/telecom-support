@@ -5,17 +5,32 @@ ADR 0004 Proposed) follows and owns `openapi.yaml`.
 
 | Gate | Backend | Frontend |
 |---|---|---|
-| Design | ☐ `docs/design/07-ai-assistant/backend.md` — not started (after FE) | ☑ `docs/design/07-ai-assistant/frontend.md` + draft `openapi.yaml` — **Approved** 2026-11-30 (branch `design/07-ai-assistant`) |
+| Design | ◐ `docs/design/07-ai-assistant/backend.md` + `openapi.yaml` rev 2 (SSE) — **Approved** 2026-11-30 (branch `design/07-ai-assistant-be`; ADR 0004 rev 2) · **FE note: `frontend.md` rev 2 needed for SSE** (backend.md §10) before the FE build is resumed against the real server | ☑ `docs/design/07-ai-assistant/frontend.md` + draft `openapi.yaml` — **Approved** 2026-11-30 (branch `design/07-ai-assistant`) |
 | Approved by user | ☐ | ☑ 2026-11-30 (OQs on defaults), PR #39 merged |
-| Tasks planned | ☐ | ☑ F1–F7 drafted below (confirm at approval) |
+| Tasks planned | ◐ B1–B10 drafted below (confirm at approval) | ☑ F1–F7 drafted below (confirm at approval) |
 | Built | ☐ branch `slice/07-ai-assistant-be` | ◐ branch `slice/07-ai-assistant-fe` — F1–F6 built, F7 docs done; manual mock-mode checks pending |
 | Checks green | ☐ | ☑ typecheck, lint, build, gen:api:check; `test`: no new failures vs `main` (pre-existing flaky AppShell/auth/RequirePermission/navConfig tests) |
 | Review clean (no open High) | ☐ `review.md` | ☑ `review-frontend.md`: 0 High; M1–M2 fixed; 7 of 9 Low fixed, #4 accepted, #10 = design erratum |
 | PR | ☐ #… | ☐ #… |
 | Merged (by user) | ☐ | ☐ |
 
-## Tasks — backend
-Planned after the backend design (permission migration + grant, `assistant` module, Spring AI tools over slice 05 services, audit, rate limit).
+## Tasks — backend (refs are `backend.md` sections / rules R1–R11; drafted, blocked until the design is approved)
+Paths under `backend/src/main/java/com/telecom/support/` (`assistant/…` unless named), resources under `backend/src/main/resources/`.
+**Tests are deferred** (CLAUDE.md): a task is done when `bash scripts/check-backend.sh` compiles and `ArchitectureTest` is green and its
+named manual check passes (dev profile, `app.assistant.provider=mock` unless stated). The §9 tests are written when the deferral ends.
+
+| # | Task | Files (≤ ~5) | Design ref | BRD IDs | Done when | ☐/☑ |
+|---|---|---|---|---|---|---|
+| B1 | Migration: permission, grant, conversation tables | `db/migration/V13__assistant.sql`, `identity/Permissions.java` (`ASSISTANT_USE`) | §2 | BUS-04.2 | Flyway applies V13 on the dev DB; after re-login `GET /api/v1/auth/me` lists `assistant.use` for BUS001 and AUD001, not for OUT001 | ☐ |
+| B2 | Dependencies, flags, conditional model beans + **spike** | `pom.xml` (Spring AI BOM 1.1.8, `spring-ai-anthropic`, `spring-ai-client-chat`), `application.yml` (`app.assistant.*`, `spring.ai.model.chat=none`, autoconfig exclude), `application-dev.yml`, `AssistantProperties.java`, `AssistantModelConfig.java` | §1.1 | NFR-AVAIL, NFR-SEC | app starts with the flag off, and with flag on + `provider=anthropic` + no key (one WARN); `mvn dependency:tree` has no `spring-ai-autoconfigure-model-anthropic`; spike with a dev key: one streamed request with one tool round trip on `claude-sonnet-5-5` succeeds and the captured request has no `temperature`; result written here (decides OQ 1) | ☐ |
+| B3 | Port, mock model, tools as the caller | `AssistantModel.java`, `MockAssistantModel.java`, `AssistantTools.java`, `CallerContextToolCallback.java`, `analytics/CaseReportService.java` (`count`, `lifecycle`); `ArchitectureTest` edges `assistant → analytics, identity` | §3.2, R11, §6 | BUS-04.3, BUS-04.5, BR-10 | ArchitectureTest green; a dev-only runner call of each tool as BUS001 returns the same numbers as 05 A1–A4 and no MSISDN/name; AUD001 calls write no `REPORT_PII_VIEWED` | ☐ |
+| B4 | Conversations, question validation, purge | `ConversationStore.java`, `ConversationRepository.java`, `ConversationPurgeJob.java`, `QuestionValidator.java` | R2–R4, R9 | BUS-04.3, NFR-PRIV, BR-10 | SQL review: named params only; manual: rows older than 4 h idle (back-dated) vanish within 10 min; cascade removes messages | ☐ |
+| B5 | Limits and budgets | `AssistantGate.java`, `ToolBudget.java`, `AssistantProperties.java` (limits) | R4, R5 | BUS-04.7, NFR-AVAIL | compile green; manual (B7 endpoint): 11th question in a minute → 429 + `Retry-After`; parallel question → 409 | ☐ |
+| B6 | Prompt, output guard, answer assembly, suggestions | `PromptBuilder.java`, `assistant/system-prompt-v1.md`, `OutputGuard.java`, `AnswerAssembler.java`, `assistant/suggestions.yml` | §3.3, R7, R8, R10 | BUS-04.3, BUS-04.4, BUS-04.5 | compile green; manual (B7): mock answers carry R7 period/sources/dataAsOf/links; a mock answer containing `9876543210` streams `[removed]` | ☐ |
+| B7 | Endpoints and SSE streaming | `AssistantController.java`, `AssistantService.java`, `AssistantStreamer.java`, `identity/SecurityConfig.java` (ASYNC/ERROR dispatch), `common/error/GlobalExceptionHandler.java` (409/422 mapping if missing) | §3.1, §5, R1, R6 | BUS-04.1, BUS-04.2, BUS-04.7 | `curl -N` as BUS001 with CSRF + `Accept: text/event-stream` shows `meta → progress → delta → done`; `application/json` returns the same answer; OUT001 → 403; flag off → 503; closing curl mid-stream logs `client_abort` | ☐ |
+| B8 | Claude adapter, audit, metrics, prod check | `SpringAiAssistantModel.java`, `AssistantAudit.java`, `AssistantMetrics.java`, `common/ProdAdapterCheck.java` (check `AssistantModel` only when enabled) | §1.1, §7, §8 | BUS-04.6, NFR-OBS, XC-06 | with a dev key and `provider=anthropic`: a real streamed answer; one `ASSISTANT_QUESTION` row with sources/tokens and no question text; `grep` of the app log finds no question text or key | ☐ |
+| B9 | MCP server (flag) | `pom.xml` (`spring-ai-starter-mcp-server-webmvc`), `application.yml` (`spring.ai.mcp.server.*`: STATELESS, `/api/v1/mcp`, enabled from `app.assistant.mcp.enabled`), `McpToolConfig.java`, `AssistantAudit.java` (`ASSISTANT_MCP_TOOL_CALLED`) | §3.5 | BUS-04.2, BUS-04.5 | flag off → `/api/v1/mcp` 404 for BUS001; flag on → `tools/list` (session + CSRF) lists 6 tools for BUS001, 403 for OUT001; one audit row per call | ☐ |
+| B10 | Docs: test plan, traceability, status | `docs/testing/test-plan.md` (§3.7 backend rows from §9), `docs/requirements/traceability.md` (BE Built), this file | §9 | all BUS-04 | rows present; checks green | ☐ |
 
 ## Tasks — frontend (refs are `frontend.md` sections)
 Paths under `frontend/` (`src/…`). **Tests are deferred** (CLAUDE.md): each task is done when `bash scripts/check-frontend.sh typecheck lint
@@ -32,6 +47,7 @@ build gen:api:check` is green (in the Linux container) and its named manual chec
 | F7 | A11y pass, test plan, traceability | `src/features/assistant/AssistantPage.tsx` (live region, headings), `docs/testing/test-plan.md` (07 rows from §9), `docs/requirements/traceability.md` (FE Built), this file | §9 | BUS-04.7, XC-08, NFR-A11Y | keyboard-only run (Tab order, Escape stops, focus after send/new conversation); NVDA/VoiceOver announces the completed answer once; 360 px layout usable; checks green | ◐ test-plan §3.7 + traceability done; keyboard / screen-reader / 360 px run pending (needs the app running in mock mode) |
 
 ## Handoff (rewrite after every task, ≤ 5 lines)
-- Done: F1–F6 built and F7 docs (test-plan §3.7, traceability `Built (FE, mocks)`); container checks green; `dist/` has no mock code.
-- Next: reviewer pass (`review-frontend.md`), then PR. Manual mock-mode run (`VITE_ASSISTANT_MOCK=1 npm run dev`, as BUS001 / OUT001) for F4–F7 checks.
+- Done: FE F1–F6 + F7 docs merged (PR #40). Backend design `backend.md` + `openapi.yaml` rev 2 (SSE) written, **Proposed** (branch `design/07-ai-assistant-be`).
+- Next: user approval of `backend.md` (OQ 1–4); then backend build B1–B10 on `slice/07-ai-assistant-be`. **FE: `frontend.md` rev 2 needed for SSE** (backend.md §10 delta: stream client, `error` event, 409/422, 503 "not available", null period for data-less answers, drop `meAugment`); its tasks F8+ are planned after that rev is approved.
+- Pending from FE: manual mock-mode run (keyboard / screen reader / 360 px) of F7.
 - Known: the existing suite has flaky failures that also occur on `main`; not caused by slice 07.
