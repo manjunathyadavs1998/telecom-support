@@ -2,6 +2,7 @@ import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from '@/types/api'
 import { currentLocation, navigateTo } from '@/app/navigation'
 import { ME_QUERY_KEY, queryClient } from '@/app/queryClient'
+import { useAssistantStore } from '@/stores/assistantStore'
 import { currentXsrfToken, XSRF_HEADER } from './csrf'
 import { ApiError, toApiError } from './errors'
 
@@ -33,6 +34,8 @@ function handleUnauthorized(request: Request, sentFrom: string): void {
   const { pathname, search, hash } = currentLocation()
   navigateTo(`${LOGIN_ROUTE}?reason=expired&returnTo=${encodeURIComponent(pathname + search + hash)}`)
   queryClient.clear()
+  // 07-ai-assistant/frontend.md §5: the memory-only assistant transcript ends with the session.
+  useAssistantStore.getState().reset()
 }
 
 // Where the app was when each request was sent, so the /login rule applies to the request, not to the response time.

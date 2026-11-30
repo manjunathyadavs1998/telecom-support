@@ -8,6 +8,7 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Tag,
   User,
   type LucideIcon,
@@ -54,7 +55,7 @@ export type NavItem = {
   /** Customer portal gate (frontend.md §2 planner decision 1): UX only, the server enforces every API. */
   userType?: 'CUSTOMER'
   brd: string
-  slice: '02' | '03' | '04' | '05'
+  slice: '02' | '03' | '04' | '05' | '07'
   /** Child routes (no nav entry); the nav item stays active (`aria-current`) on them. */
   children?: readonly NavChild[]
 }
@@ -179,6 +180,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
       { id: 'audit-case', path: '/audit/cases/:reference', label: (params) => params.reference ?? '', params: { reference: INBOUND_PARAM_PATTERNS.reference } },
     ],
   },
+  // 07-ai-assistant/frontend.md §2 (BUS-04.2): Business team only, after "Audit & export" (OQ 9).
+  { id: 'assistant', label: 'AI assistant', icon: Sparkles, path: '/assistant', section: 'business', requires: ['assistant.use'], brd: 'BUS-04', slice: '07' },
 ]
 
 /**

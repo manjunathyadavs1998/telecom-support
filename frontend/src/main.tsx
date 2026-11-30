@@ -12,13 +12,28 @@ import '@/styles/globals.css'
 const root = document.getElementById('root')
 if (!root) throw new Error('#root element missing from index.html')
 
-const router = createAppRouter()
-registerRouter(router)
+/**
+ * 07-ai-assistant/frontend.md §7.1: in `VITE_ASSISTANT_MOCK=1 npm run dev` only, start the assistant mocks before the first
+ * request. `import.meta.env.DEV` is a build-time constant, so `vite build` tree-shakes the import and the mocks never ship.
+ */
+async function startDevMocks(): Promise<void> {
+  if (import.meta.env.DEV && import.meta.env.VITE_ASSISTANT_MOCK === '1') {
+    const { startMocks } = await import('@/mocks/browser')
+    await startMocks()
+  }
+}
 
-createRoot(root).render(
-  <StrictMode>
-    <AppProviders>
-      <RouterProvider router={router} />
-    </AppProviders>
-  </StrictMode>,
-)
+function render(target: HTMLElement): void {
+  const router = createAppRouter()
+  registerRouter(router)
+
+  createRoot(target).render(
+    <StrictMode>
+      <AppProviders>
+        <RouterProvider router={router} />
+      </AppProviders>
+    </StrictMode>,
+  )
+}
+
+void startDevMocks().finally(() => render(root))

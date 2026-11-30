@@ -7,6 +7,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RouteErrorBoundary } from '@/pages/RouteErrorPage'
 import { NAV_ITEMS, paramPatternsOf, type NavChild, type NavItem, type RouteLabel } from '@/permissions/navConfig'
 import { RequirePermission } from '@/permissions/RequirePermission'
+import { useAssistantStore } from '@/stores/assistantStore'
 import type { Permission } from '@/types/api'
 import { LOGIN_PATH, loginUrl } from './navigation'
 import { LAYOUT_REGISTRY, PAGE_REGISTRY, type LazyPage } from './pageRegistry'
@@ -29,6 +30,7 @@ export async function protectedLoader({ request }: LoaderFunctionArgs): Promise<
   if (request.signal.aborted) return null
   if (hadUser) {
     queryClient.clear()
+    useAssistantStore.getState().reset()
     throw redirect(loginUrl(target, 'expired'))
   }
   throw redirect(loginUrl(target))

@@ -32,6 +32,7 @@ export const PAGE_REGISTRY: Readonly<Partial<Record<string, LazyPage>>> = {
   analytics: () => import('@/features/analytics/dashboard/AnalyticsPage'),
   audit: () => import('@/features/audit/list/AuditPage'),
   'audit-case': () => import('@/features/audit/history/CaseHistoryPage'),
+  assistant: () => import('@/features/assistant/AssistantPage'),
 }
 
 /**
