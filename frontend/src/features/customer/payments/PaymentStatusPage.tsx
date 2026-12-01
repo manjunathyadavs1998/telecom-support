@@ -127,24 +127,22 @@ function PaymentResult({ payment, windowOpen, refetchFailed, onCheckAgain }: Res
       )
       break
     case 'FAILED':
-      result = (
-        <>
-          {heading('Payment failed')}
-          <p>{failureMessage(payment.failureReason)}.</p>
-          <p>{MONEY_TAKEN_NOTE}</p>
-        </>
-      )
-      actions = <LinkButton to={PAY_BILL_PATH}>Try again</LinkButton>
-      break
     case 'EXPIRED':
       result = (
         <>
-          {heading('Payment expired')}
-          <p>{EXPIRED_MESSAGE}</p>
+          {heading(payment.status === 'EXPIRED' ? 'Payment expired' : 'Payment failed')}
+          <p>{payment.status === 'EXPIRED' ? EXPIRED_MESSAGE : `${failureMessage(payment.failureReason)}.`}</p>
           <p>{MONEY_TAKEN_NOTE}</p>
         </>
       )
-      actions = <LinkButton to={PAY_BILL_PATH}>Try again</LinkButton>
+      actions = (
+        <>
+          <LinkButton to={PAYMENT_HISTORY_PATH}>Payment history</LinkButton>
+          <Can allOf={['payment.initiate']}>
+            <LinkButton to={PAY_BILL_PATH} variant="outline">Try again</LinkButton>
+          </Can>
+        </>
+      )
       break
     case 'REVIEW':
       result = (
@@ -172,7 +170,7 @@ function PaymentResult({ payment, windowOpen, refetchFailed, onCheckAgain }: Res
       <output aria-live="polite" className="flex flex-col gap-2">
         {pending ? (
           <span className="flex items-center gap-2 font-medium">
-            {windowOpen ? <Loader2 aria-hidden="true" className="size-5 animate-spin text-primary" /> : null}
+            {windowOpen ? <Loader2 aria-hidden="true" className="size-5 text-primary motion-safe:animate-spin" /> : null}
             {progress}
           </span>
         ) : null}
