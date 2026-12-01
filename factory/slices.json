@@ -101,5 +101,13 @@
     "files": ["frontend/src/features/customer/payments/PaymentHistoryPage.tsx"],
     "acceptance": ["While dates or page change, previous rows and counts are identified as earlier results.", "A rejected filter identifies retained results and never labels an old empty result with the rejected dates."],
     "checks": ["npm test -- --run src/features/customer/payments/paymentHistory.test.tsx", "npm run lint", "npm run build"]
+  },
+  {
+    "id": "request-history",
+    "journey": "A customer searches service requests by reference or date and can distinguish retained results from new matches",
+    "reference": "CUS-05; docs/design/02-customer/frontend.md",
+    "files": ["frontend/src/features/customer/requests/RequestListPage.tsx"],
+    "acceptance": ["Earlier results are identified while loading and after rejected filters.", "Pagination describes the displayed rows.", "An earlier empty result cannot be mistaken for a new search outcome."],
+    "checks": ["npm test -- --run src/features/customer/requests/requestList.test.tsx", "npm run lint", "npm run build"]
   }
 ]
