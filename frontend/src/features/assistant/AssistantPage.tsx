@@ -108,9 +108,14 @@ export function AssistantPage() {
           }
           if (problem.kind === 'invalid' && problem.fieldMessage) {
             // A field error belongs under the textarea, not in the transcript: drop the two turns, keep the question.
-            useAssistantStore.setState((prev) => ({ turns: prev.turns.slice(0, -2) }))
-            s.setDraft(question)
-            setFieldError(problem.fieldMessage)
+            if (s.draft === state.draft && (!s.draft || s.draft.trim() === question)) {
+              useAssistantStore.setState((prev) => ({ turns: prev.turns.slice(0, -2) }))
+              s.setDraft(question)
+              setFieldError(problem.fieldMessage)
+            } else {
+              s.fail(turnId, { kind: 'invalid', correlationId, detail: problem.fieldMessage })
+              announce(setAssertive, problem.fieldMessage)
+            }
             textarea.current?.focus()
             return
           }
@@ -119,7 +124,7 @@ export function AssistantPage() {
           if (problem.kind === 'rateLimited') {
             const wait = (error instanceof ApiError ? error.retryAfterSec : undefined) ?? DEFAULT_RETRY_AFTER_SEC
             s.setRetryAt(Date.now() + wait * 1000)
-            s.setDraft(question)
+            if (s.draft === state.draft && !s.draft) s.setDraft(question)
           }
           const text = askProblemText(problem.kind, correlationId, detail)
           if (problem.kind === 'rateLimited' || problem.kind === 'failed' || problem.kind === 'unavailable') announce(setAssertive, text)
@@ -185,9 +190,13 @@ export function AssistantPage() {
             <EmptyState
               icon={<MessageSquareText className="size-6" />}
               title="Ask a question about your case data"
-              description="Try one of these, or type your own below."
+              description={suggestions.isError ? "Suggestions couldn't load. You can still type your question below." : suggestions.data?.items.length ? 'Try one of these, or type your own below.' : 'Type your question below.'}
               action={
-                <SuggestionChips
+                suggestions.isError ? (
+                  <Button variant="outline" disabled={suggestions.isFetching} onClick={() => void suggestions.refetch()}>
+                    {suggestions.isFetching ? 'Loading suggestions…' : 'Retry suggestions'}
+                  </Button>
+                ) : <SuggestionChips
                   items={suggestions.data?.items}
                   loading={suggestions.isPending}
                   disabled={busy || secondsLeft > 0}
