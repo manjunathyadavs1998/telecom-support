@@ -23,6 +23,7 @@ export function useExportCases() {
         throw new ApiError({ status: 0, problem: null, correlationId: response.headers.get(CORRELATION_HEADER) })
       }
       const filename = filenameFrom(response.headers.get('Content-Disposition'), fallbackName)
+      signal.throwIfAborted()
       saveFile(data, filename)
       return filename
     },

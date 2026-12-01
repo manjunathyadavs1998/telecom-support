@@ -142,10 +142,14 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
           <DialogTitle>{step === 'confirm' ? 'Export customer details?' : 'Export cases as CSV'}</DialogTitle>
           <DialogDescription>
             {step === 'confirm'
-              ? `This file will contain personal data for up to ${rows} customers. Store it securely and delete it when you no longer need it.`
-              : `${filterSummary} · about ${rows} ${page.totalItems === 1 ? 'row' : 'rows'} · Format: CSV (text)`}
+              ? 'This file will contain customer details. Store it securely and delete it when you no longer need it.'
+              : 'The CSV includes cases matching the applied filters.'}
           </DialogDescription>
         </DialogHeader>
+        <dl className="grid gap-2 rounded-lg border border-line bg-surface-2 p-3 text-sm">
+          <div><dt className="font-medium">Applied filters</dt><dd>{filterSummary}</dd></div>
+          <div className="flex gap-2"><dt className="font-medium">Estimated rows</dt><dd>{rows}</dd></div>
+        </dl>
 
         {step === 'options' ? (
           <div className="flex flex-col gap-3">
@@ -180,7 +184,7 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
           {step === 'confirm' ? (
             <>
               <Button type="button" variant="outline" onClick={() => close(false)}>
-                Cancel
+                {running ? 'Cancel export' : 'Cancel'}
               </Button>
               <Button type="button" variant="outline" onClick={() => setStep('options')} disabled={running}>
                 Back
@@ -192,7 +196,7 @@ export function ExportDialog({ open, onOpenChange, params, page, canExportPii, r
           ) : (
             <>
               <Button type="button" variant="outline" onClick={() => close(false)}>
-                Cancel
+                {running ? 'Cancel export' : 'Cancel'}
               </Button>
               {includePii ? (
                 <Button type="button" onClick={() => setStep('confirm')} disabled={running || blocked}>
