@@ -89,6 +89,7 @@ export function PaymentHistoryPage() {
   if (error instanceof ApiError && error.status === 403) return <ForbiddenPage />
   const filterError = error instanceof ApiError && error.status === 400 ? error : null
   const data: PaymentPage | undefined = query.isError ? (filterError ? lastGood : undefined) : query.data
+  const previousResults = query.isPlaceholderData || !!filterError
 
   return (
     <PageContainer title="Payment history" description="Your payments and their status." actions={<PayBillLink />}>
@@ -102,17 +103,21 @@ export function PaymentHistoryPage() {
       ) : null}
       {filterError ? (
         <Alert variant="destructive" className="block">
-          {filterError.message}
+          <p>{filterError.message}</p>
+          {lastGood ? <p>The previous payment results are shown below.</p> : null}
         </Alert>
+      ) : null}
+      {query.isPlaceholderData ? (
+        <output className="text-sm text-muted-foreground">Updating payments. Showing the previous results.</output>
       ) : null}
       {query.isPending ? (
         <LoadingState label="Loading payments" />
       ) : error && !filterError ? (
         <ErrorState title="We couldn't load your payments" error={error} onRetry={() => void query.refetch()} />
-      ) : !data ? null : data.totalItems === 0 && params.page === 1 ? (
+      ) : !data ? null : data.totalItems === 0 && data.page === 0 ? (
         <EmptyState
           icon={<Receipt className="size-8" />}
-          title={emptyTitle(params)}
+          title={previousResults ? 'No payments in the previous results' : emptyTitle(params)}
           action={
             <Button variant="outline" onClick={() => filterRef.current?.openCustomRange()}>
               Change dates
@@ -131,7 +136,7 @@ export function PaymentHistoryPage() {
             />
           ) : null}
           <Pagination
-            page={params.page}
+            page={data.page + 1}
             totalPages={data.totalPages}
             totalItems={data.totalItems}
             size={LIST_PAGE_SIZE}
