@@ -69,5 +69,13 @@
     "files": ["frontend/src/features/analytics/dashboard/AnalyticsPage.tsx"],
     "acceptance": ["Previous-filter results cannot be mistaken for current results.", "Each panel shows its loading state until its current result arrives.", "Refresh communicates pending activity and prevents duplicate clicks."],
     "checks": ["npm run lint", "npm run build"]
+  },
+  {
+    "id": "audit-export",
+    "journey": "Auditor checks the applied filters and row estimate before confirming or cancelling a CSV export",
+    "reference": "BUS-03; docs/design/05-business/frontend.md",
+    "files": ["frontend/src/features/audit/export/ExportDialog.tsx", "frontend/src/features/audit/export/useExportCases.ts"],
+    "acceptance": ["Both dialog steps display the applied filter summary and approximate case count.", "A running export offers explicit cancellation. A cancelled request cannot initiate a file save.", "Permission checks, rate limits and error details stay in place."],
+    "checks": ["npm run lint", "npm run build"]
   }
 ]
