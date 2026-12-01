@@ -93,5 +93,13 @@
     "files": ["frontend/src/features/customer/payments/PaymentStatusPage.tsx"],
     "acceptance": ["Failed and expired outcomes link directly to payment history.", "Retry appears only with payment initiation permission.", "Pending confirmation respects reduced motion and preserves server polling."],
     "checks": ["npm test -- --run src/features/customer/payments/paymentStatus.test.tsx", "npm run lint", "npm run build"]
+  },
+  {
+    "id": "payment-history",
+    "journey": "A customer changes payment history dates or pages and can identify which results are on screen",
+    "reference": "CUS-07; docs/design/02-customer/frontend.md",
+    "files": ["frontend/src/features/customer/payments/PaymentHistoryPage.tsx"],
+    "acceptance": ["While dates or page change, previous rows and counts are identified as earlier results.", "A rejected filter identifies retained results and never labels an old empty result with the rejected dates."],
+    "checks": ["npm test -- --run src/features/customer/payments/paymentHistory.test.tsx", "npm run lint", "npm run build"]
   }
 ]
