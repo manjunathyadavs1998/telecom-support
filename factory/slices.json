@@ -77,5 +77,13 @@
     "files": ["frontend/src/features/audit/export/ExportDialog.tsx", "frontend/src/features/audit/export/useExportCases.ts"],
     "acceptance": ["Both dialog steps display the applied filter summary and approximate case count.", "A running export offers explicit cancellation. A cancelled request cannot initiate a file save.", "Permission checks, rate limits and error details stay in place."],
     "checks": ["npm run lint", "npm run build"]
+  },
+  {
+    "id": "assistant-feedback",
+    "journey": "An analyst recovers from missing suggestions and delayed question errors",
+    "reference": "BUS-04; docs/design/07-ai-assistant/frontend.md",
+    "files": ["frontend/src/features/assistant/AssistantPage.tsx"],
+    "acceptance": ["A failed suggestion list offers retry and a typed-question fallback.", "Delayed rate-limit and validation responses preserve a newer draft.", "Missing endpoint and forbidden responses keep their dedicated screens."],
+    "checks": ["npm run lint", "npm run build"]
   }
 ]
