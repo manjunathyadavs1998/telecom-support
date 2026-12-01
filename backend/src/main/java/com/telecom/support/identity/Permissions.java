@@ -37,4 +37,6 @@ public final class Permissions {
     public static final String AUDIT_READ = "audit.read";
     public static final String REPORTS_EXPORT = "reports.export";
     public static final String REPORTS_EXPORT_PII = "reports.export.pii";
+    /** Business AI assistant (07-ai-assistant backend §2, V13; BUS-04.2). */
+    public static final String ASSISTANT_USE = "assistant.use";
 }
