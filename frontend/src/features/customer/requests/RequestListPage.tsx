@@ -129,6 +129,7 @@ export function RequestListPage() {
   if (error instanceof ApiError && error.status === 403) return <ForbiddenPage />
   const filterError = error instanceof ApiError && error.status === 400 ? error : null
   const data: CasePage | undefined = query.isError ? (filterError ? lastGood : undefined) : query.data
+  const previousResults = query.isPlaceholderData || !!filterError
 
   const range = params.from && params.to ? { from: params.from, to: params.to } : {}
 
@@ -150,17 +151,21 @@ export function RequestListPage() {
       ) : null}
       {filterError ? (
         <Alert variant="destructive" className="block">
-          {filterError.message}
+          <p>{filterError.message}</p>
+          {lastGood ? <p>The previous request results are shown below.</p> : null}
         </Alert>
+      ) : null}
+      {query.isPlaceholderData ? (
+        <output className="text-sm text-muted-foreground">Updating requests. Showing the previous results.</output>
       ) : null}
       {query.isPending ? (
         <LoadingState label="Loading requests" />
       ) : error && !filterError ? (
         <ErrorState title="We couldn't load your requests" error={error} onRetry={() => void query.refetch()} />
-      ) : !data ? null : data.totalItems === 0 && params.page === 1 ? (
+      ) : !data ? null : data.totalItems === 0 && data.page === 0 ? (
         <EmptyState
           icon={<Inbox className="size-8" />}
-          title={emptyTitle(params)}
+          title={previousResults ? 'No requests in the previous results' : emptyTitle(params)}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button variant="outline" onClick={() => filterRef.current?.openCustomRange()}>
@@ -182,7 +187,7 @@ export function RequestListPage() {
             />
           ) : null}
           <Pagination
-            page={params.page}
+            page={data.page + 1}
             totalPages={data.totalPages}
             totalItems={data.totalItems}
             size={LIST_PAGE_SIZE}
