@@ -40,7 +40,9 @@ export function AnalyticsPage() {
   if (errors.some((e) => e instanceof ApiError && e.status === 403)) return <ForbiddenPage />
   const filterError = errors.find((e): e is ApiError => e instanceof ApiError && e.status === 400) ?? null
 
-  const meta = summary.data?.meta
+  const counts = summary.isPlaceholderData ? undefined : summary.data
+  const meta = counts?.meta
+  const fetching = summary.isFetching || trend.isFetching || distribution.isFetching
   const echo: ReportFilters | undefined = meta?.filters
   const ctx: DrillContext = { canAudit: can(['audit.read']), canQueue: can(['case.read.queue']), today: todayIst() }
   const drill = (source: DrillSource) => drillTarget(source, echo, ctx)
@@ -71,12 +73,12 @@ export function AnalyticsPage() {
     />
   ) : null
 
-  const panelState = (query: { isPending: boolean; isError: boolean; error: ApiError | null; refetch: () => unknown }, label: string) =>
+  const panelState = (query: { isPending: boolean; isPlaceholderData: boolean; error: ApiError | null; refetch: () => unknown }, label: string) =>
     query.error && !(query.error instanceof ApiError && query.error.status === 400) ? (
       <SectionErrorState title={`We couldn't load ${label}`} error={query.error} onRetry={() => void query.refetch()} />
     ) : query.error ? (
       <EmptyState icon={<ChartColumn className="size-8" />} title="These filters can't be shown" description="Change or clear the filters above." />
-    ) : query.isPending ? (
+    ) : query.isPending || query.isPlaceholderData ? (
       <LoadingState label={`Loading ${label}`} />
     ) : (
       empty ?? undefined
@@ -93,9 +95,9 @@ export function AnalyticsPage() {
         setFilters={setFilters}
         categories={categories.data ?? []}
         actions={
-          <Button type="button" variant="outline" onClick={() => void refresh()}>
+          <Button type="button" variant="outline" disabled={fetching} onClick={() => void refresh()}>
             <RefreshCw aria-hidden="true" className="size-4" />
-            Refresh
+            {fetching ? 'Updating…' : 'Refresh'}
           </Button>
         }
       />
@@ -117,8 +119,8 @@ export function AnalyticsPage() {
       ) : null}
 
       <section aria-label="Case counts" className="flex flex-col gap-2">
-        {summary.data ? (
-          <MetricTiles summary={summary.data} drill={(metric, count) => drill({ kind: 'tile', metric, count })} />
+        {counts ? (
+          <MetricTiles summary={counts} drill={(metric, count) => drill({ kind: 'tile', metric, count })} />
         ) : summary.error && !filterError ? (
           <SectionErrorState title="We couldn't load the counts" error={summary.error} onRetry={() => void summary.refetch()} />
         ) : summary.error ? (
@@ -129,12 +131,12 @@ export function AnalyticsPage() {
       </section>
 
       <TrendCharts
-        trend={trend.data}
+        trend={trend.isPlaceholderData ? undefined : trend.data}
         state={panelState(trend, 'the trend')}
         drill={(date, metric, count) => drill({ kind: 'day', date, metric, count })}
       />
       <DistributionChart
-        distribution={distribution.data}
+        distribution={distribution.isPlaceholderData ? undefined : distribution.data}
         categories={categories.data ?? []}
         state={panelState(distribution, 'the categories')}
         drill={(source) => drill(source)}

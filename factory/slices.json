@@ -61,5 +61,13 @@
     "files": ["frontend/src/features/outbound/case/StatusDialog.tsx"],
     "acceptance": ["Each status choice has a full-row click target and an accessible group name.", "Review identifies internal remarks and keeps the consequences visible for long notes.", "Back preserves draft input and is disabled while saving."],
     "checks": ["npm run lint", "npm run build"]
+  },
+  {
+    "id": "report-refresh",
+    "journey": "A business user changes filters while report panels finish at different times",
+    "reference": "BUS-01, BUS-02; docs/design/05-business/frontend.md",
+    "files": ["frontend/src/features/analytics/dashboard/AnalyticsPage.tsx"],
+    "acceptance": ["Previous-filter results cannot be mistaken for current results.", "Each panel shows its loading state until its current result arrives.", "Refresh communicates pending activity and prevents duplicate clicks."],
+    "checks": ["npm run lint", "npm run build"]
   }
 ]
