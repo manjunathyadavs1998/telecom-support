@@ -123,7 +123,7 @@ export function StatusDialog({ detail, allowed: actionAllowed }: { detail: Outbo
           </Button>
         </DialogTrigger>
       ) : null}
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90dvh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle ref={titleRef} tabIndex={-1} className="focus-visible:outline-none">
             {step === 'review' ? `Move ${detail.reference} to ${label(toStatus)}?` : 'Change status'}
@@ -150,12 +150,12 @@ export function StatusDialog({ detail, allowed: actionAllowed }: { detail: Outbo
                   name="toStatus"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>New status</FormLabel>
-                      <RadioGroup value={field.value} onValueChange={field.onChange} className="flex flex-col gap-2">
+                      <span id={`${id}-status-label`} className="text-sm font-medium">New status</span>
+                      <RadioGroup aria-labelledby={`${id}-status-label`} value={field.value} onValueChange={field.onChange} className="flex flex-col gap-2">
                         {allowed.map((value) => (
-                          <div key={value} className="flex items-center gap-2">
+                          <div key={value} className="relative flex items-center gap-3 rounded-md border border-line px-3 has-[[data-state=checked]]:bg-primary-soft">
                             <RadioGroupItem id={`${id}-${value}`} value={value} />
-                            <Label htmlFor={`${id}-${value}`}>{label(value)}</Label>
+                            <Label htmlFor={`${id}-${value}`} className="min-h-11 flex-1 cursor-pointer after:absolute after:inset-0">{label(value)}</Label>
                           </div>
                         ))}
                       </RadioGroup>
@@ -216,13 +216,18 @@ export function StatusDialog({ detail, allowed: actionAllowed }: { detail: Outbo
                   From {label(detail.status)} to <strong>{label(toStatus)}</strong>
                   {toStatus === 'CLOSED' && closureType ? ` · ${closureTypeText(closureType)}` : ''}
                 </p>
-                {remarks.trim() ? <p className="whitespace-pre-wrap break-words rounded-lg border border-line bg-surface-2 p-2">{remarks.trim()}</p> : null}
                 <p className="text-muted-foreground">{CONSEQUENCE[toStatus as CaseStatus]}</p>
+                {remarks.trim() ? (
+                  <div className="rounded-lg border border-line bg-surface-2 p-3">
+                    <p className="mb-1 font-medium">Internal remarks</p>
+                    <p className="whitespace-pre-wrap break-words">{remarks.trim()}</p>
+                  </div>
+                ) : null}
               </div>
             )}
             <DialogFooter>
               {step === 'review' ? (
-                <Button type="button" variant="outline" onClick={() => setStep('edit')}>
+                <Button type="button" variant="outline" disabled={guard.busy} onClick={() => setStep('edit')}>
                   Back
                 </Button>
               ) : null}
